@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { people, ME } from '../data/seed.js';
-import { initials, first } from '../lib/format.js';
+import { first, initials, snoozeTimes } from '../lib/words.js';
+import { isOpen } from '../lib/work.js';
 
 export const Mark = () => (
   <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 19h7l6-12h7" fill="none" stroke="#14171c" strokeWidth="4" /><circle cx="16" cy="7" r="4.5" fill="#cf1f14" /></svg>
@@ -8,8 +8,8 @@ export const Mark = () => (
 export const Lens = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#565d68" strokeWidth="2" /><path d="M13 13l5 5" stroke="#565d68" strokeWidth="2" /></svg>
 );
-export const Who = ({ id }) => (id
-  ? <span className="who"><span className="av" aria-hidden="true">{initials(people[id].name)}</span>{id === ME ? 'You' : first(people[id].name)}</span>
+export const Who = ({ id, data }) => (id
+  ? <span className="who"><span className="av" aria-hidden="true">{initials(data.name(id))}</span>{data.call(id)}</span>
   : <span className="who"><span className="av av-none" aria-hidden="true">?</span>No owner</span>);
 export const link = (id) => `#${id.toLowerCase()}`;
 
@@ -31,25 +31,29 @@ export function Menu({ label, className = '', button = 'btn', children }) {
   );
 }
 
-const SNOOZE = [['Later today', '6:00 PM today'], ['Tomorrow morning', '9:00 AM tomorrow'], ['Next week', 'next week']];
+// A manager can change any team task. A member can change their own, but not hand it on.
+export const canChange = (task, data) => data.manager || task.owner_id === data.me.id;
 
-export function Actions({ item, load, act, long }) {
-  if (item.status !== 'open') return <div className="acts"><button type="button" className="btn" onClick={() => act({ type: 'reopen', id: item.id })}>Bring back</button></div>;
-  const stuck = item.blocks.map((b) => first(people[b].name)).join(' and ');
+// long: the item page, where the main button can sit in the box above.
+export function Actions({ task, data, act, long, boxed }) {
+  if (!act || !canChange(task, data)) return null;
+  if (!isOpen(task)) return <div className="acts"><button type="button" className="btn" onClick={() => act({ type: 'reopen', id: task.id })}>Bring back</button></div>;
+  const stuck = task.waiting.map((p) => first(data.name(p))).join(' and ');
   return (
     <div className="acts">
-      <Menu label="Assign" className={long ? 'menu-left' : ''}>
-        {Object.keys(people).filter((p) => p !== item.owner && !item.blocks.includes(p)).sort((a, b) => load[a] - load[b]).map((p) => (
-          <button type="button" key={p} onClick={() => act({ type: 'assign', id: item.id, to: p })}>
-            <span>{p === ME ? 'You' : people[p].name}</span><span className="s">{load[p]} open</span>
+      {data.manager && <Menu label={!long ? 'Assign' : task.owner_id ? 'Assign to someone else' : 'Assign to someone'} className={long ? 'menu-left' : ''}>
+        {data.team.filter((p) => p.id !== task.owner_id && !task.waiting.includes(p.id)).sort((a, b) => data.load[a.id] - data.load[b.id]).map((p) => (
+          <button type="button" key={p.id} onClick={() => act({ type: 'assign', id: task.id, to: p.id })}>
+            <span>{p.id === data.me.id ? 'You' : p.name}</span><span className="s">{data.load[p.id]} open</span>
           </button>
         ))}
-      </Menu>
+      </Menu>}
       <Menu label="Snooze" className={long ? 'menu-left' : ''}>
-        {SNOOZE.map(([l, until]) => <button type="button" key={l} onClick={() => act({ type: 'snooze', id: item.id, until })}>{l}</button>)}
+        {snoozeTimes(data.time).map(([l, until]) => <button type="button" key={l} onClick={() => act({ type: 'snooze', id: task.id, until })}>{l}</button>)}
         {stuck && <p className="s" style={{ whiteSpace: 'normal', padding: '8px 10px' }}>{stuck} will stay blocked while this is snoozed.</p>}
       </Menu>
-      <button type="button" className={`btn${long ? ' btn-main' : ''}`} onClick={() => act({ type: 'done', id: item.id })}>Mark done</button>
+      {!boxed && <Done task={task} act={act} main={long} />}
     </div>
   );
 }
+export const Done = ({ task, act, main }) => <button type="button" className={`btn${main ? ' btn-main' : ''}`} onClick={() => act({ type: 'done', id: task.id })}>Mark done</button>;

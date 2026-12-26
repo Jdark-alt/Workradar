@@ -5,6 +5,7 @@ import { readWorkbook } from '../scripts/workbook.mjs';
 import { rank } from '../supabase/functions/_shared/priority.js';
 import { askHaiku, check, cost, fallback, prompt, summarise } from '../supabase/functions/_shared/summary.js';
 import { empty, view } from '../src/lib/store.js';
+import { change, restore, save } from '../src/lib/work.js';
 
 let db, rows;
 const uid = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
@@ -85,6 +86,39 @@ describe('who can change what', () => {
     expect(r.map((e) => e.body)).toEqual(['Ananya gave Priya “Invoice PDFs show the wrong tax for three accounts”', 'Ananya removed the owner from “Invoice PDFs show the wrong tax for three accounts”']);
   });
   it('nobody can make themselves a manager', () => expect(as('kabir', `update people set access = 'manager' where id = 'kabir'`)).rejects.toThrow(/permission denied/));
+});
+
+// The app's own save and undo, run against the real rules. Everything is rolled back.
+describe('saving and undoing from the app', () => {
+  const write = async (table, values, id) => {
+    const k = Object.keys(values);
+    const sets = k.map((c, i) => `${c} = $${i + 1}`).join(', ');
+    try { return { data: (await db.query(`update ${table} set ${sets} where id = $${k.length + 1} returning *`, [...Object.values(values), id])).rows }; } catch (error) { return { error }; }
+  };
+  const client = { from: (table) => ({ update: (values) => ({ eq: (_, id) => ({ select: () => write(table, values, id) }) }) }) };
+  const session = async (person, job) => {
+    await db.exec(`begin; set local role authenticated; set local "request.jwt.claim.sub" = '${rows.people.find((p) => p.id === person).auth_id}'`);
+    try { return await job(); } finally { await db.exec('rollback'); }
+  };
+  const get = async (id) => (await db.query('select * from tasks where id = $1', [id])).rows[0];
+  const undone = (id, action) => session('ananya', async () => {
+    const old = await get(id);
+    expect(await save(client, id, change(action))).not.toEqual(old);
+    await restore(client, old);
+    expect(await get(id)).toEqual(old);
+  });
+  it('undoes finishing, snoozing and assigning exactly', async () => {
+    await undone('WR-101', { type: 'done' });
+    await undone('WR-101', { type: 'snooze', until: '2026-12-28T12:30:00.000Z' });
+    await undone('WR-106', { type: 'assign', to: 'priya' });
+    await undone('WR-107', { type: 'assign', to: 'meera' });
+  });
+  it('undoing work you gave yourself leaves the wait with you', () => undone('WR-101', { type: 'assign', to: 'ananya' }));
+  it('undoing “bring back” keeps the time it was really finished', () => undone(rows.tasks.find((t) => t.status === 'done').id, { type: 'reopen' }));
+  it('says so when the rules refuse a change', async () => {
+    await expect(session('kabir', () => save(client, 'WR-104', { status: 'done' }))).rejects.toThrow('No task was changed');
+    await expect(session('kabir', () => save(client, 'WR-110', { owner_id: 'arjun' }))).rejects.toThrow(/Only a manager/);
+  });
 });
 
 const input = (person) => ({

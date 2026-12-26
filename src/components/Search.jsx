@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { people } from '../data/seed.js';
-import { search } from '../lib/store.js';
-import { dueText } from '../lib/format.js';
+import { search } from '../lib/work.js';
 import { Lens, link } from './Bits.jsx';
 
 function Hit({ text, query }) {
@@ -13,7 +11,7 @@ function Hit({ text, query }) {
 export default function Search({ data, query, setQuery }) {
   const [source, setSource] = useState(null);
   const q = query.trim();
-  const found = search(data.all, q, source);
+  const found = search(data, q, source);
   return (
     <main className="main">
       <h1 className="title">Search</h1>
@@ -23,11 +21,11 @@ export default function Search({ data, query, setQuery }) {
       </div>
       {!q && <div><p className="meta">Try a customer, a teammate or a word from a message.</p><div className="chips">{['Brightcart', 'Priya', 'release', 'approval'].map((t) => <button type="button" className="chip" key={t} onClick={() => setQuery(t)}>{t}</button>)}</div></div>}
       {q && found.length > 0 && <p className="meta" role="status">{found.length} item{found.length > 1 ? 's mention' : ' mentions'} “{q}”{source ? ` in ${source}` : ''}</p>}
-      {found.map(({ item: i, signal: s }) => (
-        <a className="res" key={i.id} href={link(i.id)}>
-          <span className="t"><Hit text={i.title} query={q} /></span>
-          <span className="s">{i.status === 'done' ? 'Done' : i.status === 'snoozed' ? 'Snoozed' : `Score ${i.score}`} · <Hit text={i.owner ? people[i.owner].name : 'No owner'} query={q} /> · {dueText(i.due)}</span>
-          <p className="quote" style={{ marginTop: 8 }}>{s ? <><b>{s.source}:</b> <Hit text={s.who} query={q} />, “<Hit text={s.text} query={q} />”</> : <Hit text={i.summary} query={q} />}</p>
+      {found.map(({ task: t, message: m }) => (
+        <a className="res" key={t.id} href={link(t.id)}>
+          <span className="t"><Hit text={t.title} query={q} /></span>
+          <span className="s">{t.status === 'snoozed' ? 'Snoozed · ' : data.manager ? `Score ${t.score} · ` : ''}<Hit text={data.name(t.owner_id)} query={q} /> · {t.status === 'done' ? data.time.done(t.done_at) : data.time.due(t.due_at)}</span>
+          <p className="quote" style={{ marginTop: 8 }}>{m ? <><b>{m.source}:</b> <Hit text={m.sender} query={q} />, “<Hit text={m.body} query={q} />”</> : <Hit text={t.summary} query={q} />}</p>
         </a>
       ))}
       {q && !found.length && (

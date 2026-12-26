@@ -30,3 +30,14 @@ First run on the real project: everything connected. Two wording problems were f
 > Lets do it via github pages only? unless the brief explicitly said to use vercel?
 
 What it changed: the assignment does not name a host, so the app goes on GitHub Pages (`.github/workflows/pages.yml`) and Vercel is out of the spec. It happens before step 3 instead of in step 10.
+
+> Merge every step
+
+What it changed: each finished step is merged into `main` and goes live once its tests and build pass.
+
+### Step 3: the manager's screens read the database
+No new prompt. Today, the priority feed, item details and search now use `src/lib/work.js`. Two choices worth knowing:
+- **Undo sometimes writes twice.** The database moves a wait along with a new owner and stamps the finish time itself, so writing the old values back once was not always enough. Tests run the app's own undo against the real rules.
+- **“Reset sample data” left the footer.** The data is shared now, so resetting it is a button on GitHub that only the owner can press.
+
+Until step 7 the briefing on Today comes from the ranking rules, and says so.

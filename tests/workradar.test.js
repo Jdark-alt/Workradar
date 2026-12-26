@@ -1,8 +1,8 @@
+// The first version, which ran on mock data. These tests go when it does, in step 9.
 import { describe, expect, it } from 'vitest';
 import { seedItems, at, NOW } from '../src/data/seed.js';
 import { rank, score, deadline } from '../src/lib/priority.js';
 import { empty, reducer, search, view } from '../src/lib/store.js';
-import { parseLinks, readBriefing, rulesBriefing, rulesDraft } from '../src/lib/briefing.js';
 
 const get = (id) => seedItems.find((i) => i.id === id);
 const run = (...actions) => actions.reduce(reducer, empty);
@@ -52,23 +52,4 @@ describe('search', () => {
   it('finds text inside messages', () => expect(search(all, 'orders are stuck').map((r) => r.item.id)).toEqual(['WR-101']));
   it('can be limited to one tool', () => expect(search(all, 'brightcart', 'Slack')).toEqual([]));
   it('returns nothing for an empty search', () => expect(search(all, '   ')).toEqual([]));
-});
-
-describe('AI answer check', () => {
-  const { open } = view(empty);
-  it('keeps sentences that link to real items and drops the rest', () => {
-    const raw = 'Sure! {"headline":"Act","sentences":["Do [[WR-101|the rollback]].","Do [[WR-999|a made-up item]].","No link here."]}';
-    expect(readBriefing(raw, open).sentences).toEqual(['Do [[WR-101|the rollback]].']);
-  });
-  it('rejects an answer with nothing usable', () => {
-    expect(() => readBriefing('{"headline":"Hi","sentences":["All good."]}', open)).toThrow();
-    expect(() => readBriefing('I cannot help', open)).toThrow();
-  });
-  it('shows an unknown link as plain text', () => expect(parseLinks('[[WR-999|x]]', new Set(['WR-101']))).toEqual([{ text: 'x' }]));
-  it('the fallback briefing passes the same check', () => {
-    const b = rulesBriefing(open);
-    expect(b.headline).toBe('Three decisions from you would unblock four people');
-    expect(readBriefing(JSON.stringify(b), open).sentences).toHaveLength(b.sentences.length);
-  });
-  it('the fallback draft never claims an approval', () => expect(rulesDraft(open[0])).not.toMatch(/approved/i));
 });

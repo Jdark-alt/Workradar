@@ -183,7 +183,7 @@ Run `npm test` and `npm run build`, then commit, after each step.
 | 6 | Team and person pages | Seven people, with Dev, Kabir, Priya, Rohan and Sana first |
 | 7 | AI summaries on Today, My work and the person page | The same words for Rohan and Ananya. With the Claude secret removed, new summaries come from the rules and say so |
 | 8 | Connections, empty and error states, phone layout | No sideways scrolling at 390 pixels. Every action works from the keyboard |
-| 9 | Remove the old mock data | `src/data/seed.js`, `src/lib/priority.js` and `src/lib/store.js` are gone. Their tests now cover the new code. `design/build.mjs` needs those files, so remove it too |
+| 9 | Remove the old mock data | `src/data/seed.js`, `src/lib/priority.js`, `src/lib/store.js` and `src/lib/format.js` are gone. Their tests now cover the new code. `design/build.mjs` needs those files, so remove it too |
 | 10 | Deploy | See below |
 
 **Deploy.** The owner chose GitHub Pages instead of Vercel, and to do it early so each step can be opened. **Owner:** on GitHub, under Settings, Pages, set Source to “GitHub Actions”. From then on `.github/workflows/pages.yml` puts `main` online after each change, using the values already saved as GitHub secrets.

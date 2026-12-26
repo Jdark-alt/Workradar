@@ -80,6 +80,7 @@
 .box{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 20px;border:2px solid var(--ink);border-radius:12px;font-size:20px}
 .res{display:block;padding:16px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
 .mark{background:#ffe08a;color:var(--ink)}
+.more{margin:16px 0 0 16px}
 .empty{display:grid;justify-items:start;gap:14px;padding:44px 40px;border-radius:14px;background:#d9f2e4}
 .warn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 40px;background:var(--amber);color:var(--ink);font-weight:600}
 .fail{display:grid;justify-items:start;gap:14px;padding:44px 40px;border-radius:14px;background:var(--pale)}
@@ -141,7 +142,7 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .wrong{margin:18px 0 0;padding:12px 14px;border-radius:8px;background:var(--pale);font-weight:600}
 .opening{margin:0;padding:40px;color:var(--soft);font-weight:600}
 .input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
-.me-btn{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 16px Figtree,'Segoe UI',sans-serif;cursor:pointer}
+.me-btn{margin-right:-8px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 16px Figtree,'Segoe UI',sans-serif;cursor:pointer}
 .me-btn:hover{background:var(--wash)}
 .me .menu{width:180px}
 @media (max-width:980px){

@@ -1,0 +1,27 @@
+{
+  "name": "workradar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "design": "node design/build.mjs",
+    "import": "node --env-file=.env scripts/import-data.mjs",
+    "check": "node --env-file=.env scripts/check-setup.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.32"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

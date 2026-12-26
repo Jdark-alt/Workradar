@@ -42,8 +42,8 @@ GitHub holds the code. Each push runs the tests, and GitHub Pages shows the main
 | Part | State |
 |---|---|
 | `src/` | Working single-user app: dashboard, feed, details, search. Reads mock data from `src/data/seed.js` |
-| `supabase/migrations/0001_workradar.sql` | All tables and access rules. Tested in local Postgres, **not yet run on Supabase** |
-| `supabase/functions/summary/` | AI summary function. Logic tested, **not yet deployed** |
+| `supabase/migrations/0001_workradar.sql` | All tables and access rules. Tested in local Postgres, and running on Supabase |
+| `supabase/functions/summary/` | AI summary function. Deployed. After changing it, run “Update the summary function” |
 | `supabase/functions/_shared/` | Ranking, prompt, answer check and fallback, shared by the function and the app |
 | `data/WorkRadar demo data.xlsx` | 8 people, 32 tasks, 43 messages. The only source of demo data |
 | `scripts/import-data.mjs` | Creates the 8 sign-ins and fills Supabase. **Not yet run on Supabase** |
@@ -70,7 +70,7 @@ The project owner does the steps marked **Owner**. They need an account or a sec
 1. **Owner:** on GitHub, under Settings, Secrets and variables, Actions, save six repository secrets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN`, `DEMO_PASSWORD` and `ANTHROPIC_API_KEY`.
 2. **Owner:** under Actions, open “Set up Supabase” and run “Set up everything”. It works once `.github/workflows/supabase.yml` is on `main`.
 3. The last step of the run ends with `Everything is connected.`
-4. **Owner:** delete the access token in Supabase, and `SUPABASE_ACCESS_TOKEN` and `ANTHROPIC_API_KEY` on GitHub. “Reset the demo” does not need them.
+4. **Owner:** delete the access token in Supabase, and `SUPABASE_ACCESS_TOKEN` and `ANTHROPIC_API_KEY` on GitHub. “Reset the demo” does not need them. “Update the summary function” needs only `SUPABASE_ACCESS_TOKEN`, and leaves the demo data alone.
 
 If Claude Code runs in the cloud, it may not be able to reach Supabase. Then the owner runs steps 4 to 9 on their own computer, and pastes the output of step 9, which holds no secrets.
 

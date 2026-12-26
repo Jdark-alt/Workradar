@@ -69,3 +69,19 @@ Choices the spec left open:
 What it changed: `Team.jsx`. The person page it leads to was built in step 4. Tests check that people are ordered only by whether they are blocked and by name, whatever work they finish or take on.
 
 Two small additions to the design: “and 1 more” when someone waits on more than one task, and “Not started” when nothing of theirs is in progress.
+
+### Step 7: AI summaries
+> Start step 7
+
+What it changed: `src/lib/summary.js` and `Summary.jsx` show the summaries on Today, My work and the person page. One earlier request to Claude had failed for a reason we could not see, so the function in `supabase/functions/_shared/summary.js` is now sturdier: it asks for a fixed answer format, leaves more room for thinking, writes the reason to the log, and tries once more. “Update the summary function” is a new choice on the setup button.
+
+Changes to the prompt Claude gets, after reading nine real summaries:
+- Use first names, and leave the person's name out of the headline, which already sits under it.
+- A link replaces the task's name. Some sentences had named the same task twice.
+- Say who is waiting for what, never that someone “has not delivered”. One summary had said that.
+- Snoozed work is kept apart, so a briefing does not start with it.
+
+Choices the spec left open:
+- “Work has changed since this was written” appears only when a fact in that summary changed, and goes away after Undo.
+- If a refresh fails, the summary already on screen stays there.
+- “Everything done” in the demo view never calls Claude, because its data is not real.

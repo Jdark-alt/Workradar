@@ -35,7 +35,7 @@ export function view(raw, me) {
   const name = (id) => (id ? people[id]?.name ?? 'Someone outside the team' : 'No owner');
   const team = raw.people.filter((p) => p.id === me.id || p.manager_id === me.id);
   return {
-    me, manager, time, timeZone, people: raw.people, team, all, open, name,
+    me, manager, time, timeZone, rows: raw, people: raw.people, team, all, open, name,
     call: (id) => (id === me.id ? 'You' : id ? first(name(id)) : 'No owner'),
     snoozed: all.filter((t) => t.status === 'snoozed'),
     done: all.filter((t) => t.status === 'done'),
@@ -155,6 +155,9 @@ export function useWork(me) {
   }, [put]);
   useEffect(() => { reload(); return () => { turn.current++; }; }, [reload, me.id]);
 
+  // The work once every save is finished, read again first when asked.
+  const fresh = useCallback(async (read) => { await queue.current; if (read) await reload(); return latest.current; }, [reload]);
+
   // One at a time, then a fresh read once nothing is left to save. Resolves to true when it was saved.
   const line = useCallback((job, failed) => {
     waiting.current++;
@@ -188,5 +191,5 @@ export function useWork(me) {
     put({ ...latest.current, tasks: [...latest.current.tasks, task] });
   }), [line, put]);
 
-  return { raw, failed: failed && !raw, reload, act, add };
+  return { raw, failed: failed && !raw, reload, fresh, act, add };
 }

@@ -1,21 +1,17 @@
-import { useMemo, useState } from 'react';
-import { fallback } from '../../supabase/functions/_shared/summary.js';
-import { parseLinks } from '../lib/briefing.js';
+import { useState } from 'react';
+import { useSummary } from '../lib/summary.js';
 import { reasons } from '../lib/work.js';
 import { Chain, Who, link } from './Bits.jsx';
+import { Byline, Sentences } from './Summary.jsx';
 
 function Briefing({ data }) {
-  const { open, done, people, me, time, timeZone } = data;
-  const brief = useMemo(() => fallback({ tasks: [...open, ...done], people, person: null, manager: me, now: time.now, timeZone }), [open, done, people, me, time, timeZone]);
-  const ids = new Set(data.all.map((t) => t.id));
+  const summary = useSummary(null, data), { answer, busy } = summary;
   return (
-    <div className="brief" aria-live="polite">
-      <p className="meta">Briefing at {time.clock(time.now)}</p>
-      <h1 className="h1">{brief.headline}</h1>
-      <p className="para">{brief.sentences.map((s, n) => (
-        <span key={n}>{parseLinks(s, ids).map((p, k) => (p.id ? <a key={k} className="ref" href={link(p.id)}>{p.text}</a> : p.text))} </span>
-      ))}</p>
-      <div className="byline"><span>Written by the ranking rules</span></div>
+    <div className="brief" aria-live="polite" aria-busy={busy}>
+      <p className="meta">Briefing at {data.time.clock(data.time.now)}</p>
+      <h1 className="h1">{answer ? answer.headline : 'Writing your briefing'}</h1>
+      {answer ? <Sentences list={answer.sentences} data={data} /> : <p className="para">This takes a few seconds. Everything else on this page is ready now.</p>}
+      <Byline summary={summary} from={` from ${data.open.length} open items`} button="Refresh briefing" />
     </div>
   );
 }

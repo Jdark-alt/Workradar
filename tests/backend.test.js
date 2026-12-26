@@ -3,7 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readWorkbook } from '../scripts/workbook.mjs';
 import { rank } from '../supabase/functions/_shared/priority.js';
-import { askHaiku, check, cost, fallback, prompt, summarise } from '../supabase/functions/_shared/summary.js';
+import { MAX_TOKENS, askHaiku, check, cost, facts, fallback, prompt, summarise } from '../supabase/functions/_shared/summary.js';
 import { empty, view } from '../src/lib/store.js';
 import { change, restore, save } from '../src/lib/work.js';
 
@@ -139,7 +139,7 @@ describe('ranking from the database', () => {
 
 describe('AI summaries', () => {
   const good = { text: '{"headline":"H","sentences":["Doing [[WR-110|the reports page]]."]}', usage: { input_tokens: 1000, output_tokens: 300 } };
-  const run = (over = {}, inp = input('kabir')) => { const seen = { asked: 0, stored: [], logged: [] }; return summarise(inp, { saved: null, spent: 0, budget: 0.5, ask: async () => { seen.asked++; return good; }, store: async (r) => seen.stored.push(r), log: async (r) => seen.logged.push(r), ...over }).then((r) => ({ r, seen })); };
+  const run = (over = {}, inp = input('kabir')) => { const seen = { asked: 0, stored: [], logged: [] }; return summarise(inp, { saved: null, spent: 0, budget: 0.5, pause: async () => {}, ask: async () => { seen.asked++; return good; }, store: async (r) => seen.stored.push(r), log: async (r) => seen.logged.push(r), ...over }).then((r) => ({ r, seen })); };
   it('a person’s prompt holds their work and nobody else’s', () => {
     const p = prompt(input('kabir'));
     expect(p).toContain('WR-110'); expect(p).toContain('WR-104'); expect(p).not.toContain('WR-129');
@@ -161,13 +161,35 @@ describe('AI summaries', () => {
     for (const o of [{ ask: null }, { spent: 0.5 }, { ask: async () => { throw new Error('down'); } }, { ask: async () => ({ ...good, text: 'sorry' }) }]) { const { r } = await run(o); expect(r.by).toBe('rules'); expect(r.sentences.length).toBeGreaterThan(0); reasons.push(r.reason); }
     expect(reasons).toEqual(['off', 'budget', 'failed', 'failed']);
   });
+  it('tries once more after a brief fault or a bad answer, and counts both costs', async () => {
+    for (const first of [async () => { throw new Error('busy'); }, async () => ({ ...good, text: 'sorry' }), async () => ({ ...good, stop: 'max_tokens' })]) {
+      let n = 0; const { r, seen } = await run({ ask: async () => (n++ ? good : first()) });
+      expect([r.by, n, seen.stored.length]).toEqual(['ai', 2, 1]);
+    }
+    let n = 0; const { seen } = await run({ ask: async () => { n++; return { ...good, text: 'sorry' }; } });
+    expect([n, seen.logged.length, seen.stored.length]).toEqual([2, 2, 0]);
+  });
+  it('does not try again when the key or the request is wrong', async () => {
+    let n = 0; const send = (status) => async () => { n++; return { ok: false, status }; };
+    for (const [status, tries] of [[401, 1], [400, 1], [429, 2], [529, 2]]) { n = 0; const { r } = await run({ ask: (t) => askHaiku(t, { key: 'k', send: send(status) }) }); expect([status, n, r.reason]).toEqual([status, tries, 'failed']); }
+  });
+  it('gives the same facts whatever order the rows arrive in', () => {
+    const a = input('rohan'), b = { ...a, tasks: [...a.tasks].reverse().map((t) => ({ ...t, waiting: [...t.waiting].reverse() })) };
+    expect(prompt(b)).toBe(prompt(a));
+  });
+  it('keeps snoozed work apart until its time comes', () => {
+    const f = (until) => { const i = input(); return facts({ ...i, tasks: i.tasks.map((t) => (t.id === 'WR-101' ? { ...t, status: 'snoozed', snoozed_until: until } : t)) }); };
+    const asleep = f('2026-12-28T18:00:00+05:30'), back = f('2026-12-28T16:00:00+05:30');
+    expect([asleep.open[0].id, asleep.snoozed.map((t) => t.id)]).toEqual(['WR-102', ['WR-101']]);
+    expect([back.open[0].id, back.open[0].status, back.snoozed]).toEqual(['WR-101', 'todo', []]);
+  });
   it('the fallback works for everyone and passes the same check', () => {
     for (const p of [null, ...rows.people.map((x) => x.id)]) { const f = fallback(input(p)); expect(() => check(JSON.stringify(f), input().tasks)).not.toThrow(); }
     expect(fallback(input()).headline).toBe('3 decisions from you would unblock 4 people');
   });
   it('calls Haiku 5.5 with the key in a header', async () => {
     let sent; await askHaiku('hi', { key: 'k', send: async (u, o) => { sent = { u, ...o }; return { ok: true, json: async () => ({ content: [{ type: 'thinking' }, { type: 'text', text: 'x' }], usage: {} }) }; } });
-    expect(JSON.parse(sent.body).model).toBe('claude-haiku-5-5'); expect(sent.headers['x-api-key']).toBe('k');
+    const body = JSON.parse(sent.body); expect(body.model).toBe('claude-haiku-5-5'); expect(body.output_config.format.type).toBe('json_schema'); expect(sent.headers['x-api-key']).toBe('k');
   });
-  it('costs well under a tenth of a cent', () => { const est = cost({ input_tokens: prompt(input()).length / 2.5, output_tokens: 1200 }); console.log('team prompt chars', prompt(input()).length, 'kabir', prompt(input('kabir')).length, 'worst cost', est); expect(est).toBeLessThan(0.002); });
+  it('costs well under a tenth of a cent', () => { const est = cost({ input_tokens: prompt(input()).length / 2.5, output_tokens: MAX_TOKENS }); console.log('team prompt chars', prompt(input()).length, 'kabir', prompt(input('kabir')).length, 'worst cost', est); expect(est).toBeLessThan(0.002); });
 });

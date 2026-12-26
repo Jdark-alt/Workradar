@@ -94,6 +94,10 @@
 .wide{width:100%;margin-top:22px}
 .stack{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .sum{padding:26px 30px;border-radius:14px;background:var(--wash)}
+/* Keeps the room a summary needs, so the list below does not jump when it arrives. */
+.writing{min-height:300px}
+.stale{color:var(--ink);font-weight:600}
+.btn[aria-disabled=true]{opacity:.6;cursor:default}
 .sum-h{margin:4px 0 10px;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.02em}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;margin-top:28px}
 .todo{display:grid;grid-template-columns:28px minmax(0,1fr) 120px 170px 70px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
@@ -198,6 +202,7 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
   .trow{grid-template-columns:26px minmax(0,1fr)}
   .trow .who{grid-column:2;justify-self:start}
   .menu{right:auto;left:0}
+  .writing{min-height:460px}
   .sum{padding:22px 18px}.sum-h{font-size:24px}
   .duo{grid-template-columns:minmax(0,1fr)}
   .todo{grid-template-columns:28px auto auto minmax(0,1fr);gap:8px 14px}

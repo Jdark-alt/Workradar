@@ -6,11 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: What to do. Both choices replace all demo data
+        description: What to do. The first two replace all demo data
         type: choice
         options:
           - Set up everything
           - Reset the demo
+          - Update the summary function
         default: Set up everything
       demo_day:
         description: Demo day, like 2026-12-28. Leave empty for today
@@ -74,7 +75,19 @@ jobs:
           npx --yes "$SUPABASE_CLI" secrets set --env-file "$file" --remote --yes
           npx --yes "$SUPABASE_CLI" functions deploy summary --remote --use-api --yes
 
+      # The Claude key is already saved in Supabase, so this needs only the access token.
+      - name: Update the summary function
+        if: inputs.job == 'Update the summary function'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          ref="${SUPABASE_URL#https://}"
+          npx --yes "$SUPABASE_CLI" link --project-ref "${ref%%.*}" --yes
+          npx --yes "$SUPABASE_CLI" functions deploy summary --remote --use-api --yes
+
       - name: Fill in the demo data
+        if: inputs.job != 'Update the summary function'
         env:
           DEMO_DAY: ${{ inputs.demo_day }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

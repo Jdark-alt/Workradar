@@ -44,7 +44,7 @@ export default function App() {
 
 function Shell({ me, signOut }) {
   const manager = me.access === 'manager';
-  const { raw, failed, reload, act: change, add: insert } = useWork(me);
+  const { raw, failed, reload, fresh, act: change, add: insert } = useWork(me);
   const [asked, setAsked] = useState(route);
   const page = resolve(asked, me.access);
   const [query, setQuery] = useState('');
@@ -58,9 +58,9 @@ function Shell({ me, signOut }) {
 
   const shown = useMemo(() => {
     if (!raw) return null;
-    if (demo !== 'clear') return view(raw, me);
+    if (demo !== 'clear') return { ...view(raw, me), fresh };
     return view({ ...raw, tasks: raw.tasks.map((t) => ({ ...t, status: 'done', done_at: t.done_at ?? raw.now })) }, me);
-  }, [raw, me, demo]);
+  }, [raw, me, demo, fresh]);
 
   // “Everything done” only pretends, so nothing can be changed from it.
   const act = demo === 'clear' ? null : (action) => {

@@ -10,6 +10,7 @@ import Feed from './components/Feed.jsx';
 import Detail from './components/Detail.jsx';
 import Search from './components/Search.jsx';
 import MyWork from './components/MyWork.jsx';
+import Planner from './components/Planner.jsx';
 import Person from './components/Person.jsx';
 
 const route = () => window.location.hash.slice(1).toLowerCase();
@@ -63,7 +64,7 @@ function Shell({ me, signOut }) {
   // “Everything done” only pretends, so nothing can be changed from it.
   const act = demo === 'clear' ? null : (action) => {
     const { saved, undo } = change(action);
-    setToast({ text: SAID[action.type], undo: () => { setToast(null); check(undo()); } });
+    setToast({ text: action.said ?? SAID[action.type], undo: () => { setToast(null); check(undo()); } });
     check(saved);
   };
   const check = async (saved) => { if (!await saved) setToast({ text: 'We could not save that. Check your connection and try again.' }); };
@@ -92,6 +93,7 @@ function Shell({ me, signOut }) {
         : page === 'today' ? <Today data={shown} />
         : page === 'feed' ? <Feed data={shown} act={act} />
         : page === 'work' ? <MyWork data={shown} act={act} add={add} />
+        : page === 'planner' ? <Planner data={shown} act={act} add={add} />
         : person ? <Person key={person.id} person={person} data={shown} add={add} />
         : page === 'search' ? <Search data={shown} query={query} setQuery={setQuery} />
         : task ? <Detail key={task.id} task={task} data={shown} act={act} />

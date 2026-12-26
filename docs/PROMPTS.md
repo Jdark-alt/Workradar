@@ -52,3 +52,13 @@ Choices the spec left open:
 - Snoozed work stays in “Later” with its return time, so nobody loses sight of it.
 - A new task is due at 5:00 PM unless the person changes the time.
 - “Start” and “Pause” are on the item page, for a person's own tasks.
+
+### Step 5: Planner
+> Start step 5
+
+What it changed: `Planner.jsx`, with a “Plan for” menu on each task. There is no dragging, which the spec made optional.
+
+Choices the spec left open:
+- Work planned for a day that has passed shows under Today, and says which day it was planned for.
+- Work planned for after the fifth day has its own section, so it does not vanish.
+- The planned day is also on the item page, so a manager can see it.

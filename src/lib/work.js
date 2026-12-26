@@ -63,6 +63,19 @@ export function personWork(data, id) {
   };
 }
 
+// The planner: five days from today, work planned after that, and work with no day.
+export const FULL_DAY = 8;
+export function week(data, id) {
+  const { date, dayName } = data.time;
+  const own = data.open.filter((t) => t.owner_id === id).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+  const days = [0, 1, 2, 3, 4].map((n) => {
+    // Work planned for a day that has passed is still to do, so it shows today.
+    const tasks = own.filter((t) => t.planned_for && (n ? t.planned_for === date(n) : t.planned_for <= date(0)));
+    return { n, date: date(n), name: dayName(n), tasks, hours: tasks.reduce((h, t) => h + Number(t.hours ?? 0), 0) };
+  });
+  return { days, later: own.filter((t) => t.planned_for > date(4)), unplanned: own.filter((t) => !t.planned_for) };
+}
+
 export function search(data, query, source) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
@@ -80,7 +93,7 @@ export function search(data, query, source) {
 export const change = (action) => ({
   assign: { owner_id: action.to }, done: { status: 'done' }, reopen: { status: 'todo' },
   start: { status: 'in_progress' }, pause: { status: 'todo' },
-  snooze: { status: 'snoozed', snoozed_until: action.until },
+  snooze: { status: 'snoozed', snoozed_until: action.until }, plan: { planned_for: action.date },
 }[action.type]);
 
 export async function save(client, id, values) {
@@ -97,7 +110,7 @@ export async function insert(client, values) {
   return data;
 }
 
-const UNDO = ['owner_id', 'waiting_on', 'status', 'snoozed_until', 'done_at'];
+const UNDO = ['owner_id', 'waiting_on', 'status', 'snoozed_until', 'done_at', 'planned_for'];
 const pick = (task, keys) => Object.fromEntries(keys.map((k) => [k, task[k]]));
 const same = (a, b) => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
 

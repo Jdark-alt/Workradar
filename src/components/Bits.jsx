@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { first, initials, lower, snoozeTimes } from '../lib/words.js';
 import { isOpen } from '../lib/work.js';
 
@@ -23,7 +23,7 @@ export function Chain({ task: t, data: { time, call }, who = t.waiting }) {
   );
 }
 
-export function Menu({ label, className = '', button = 'btn', children }) {
+export function Menu({ label, className = '', button = 'btn', id, describe, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -33,9 +33,16 @@ export function Menu({ label, className = '', button = 'btn', children }) {
     document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   }, [open]);
+  // Keep the menu inside the window, whichever side of it the button is on.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = ref.current.querySelector('.menu'), { left, right } = menu.getBoundingClientRect(), edge = document.documentElement.clientWidth - 8;
+    menu.style.translate = `${right > edge ? edge - right : Math.max(0, 8 - left)}px`;
+    menu.scrollIntoView({ block: 'nearest' });
+  }, [open]);
   return (
     <span className={`menu-wrap ${className}`} ref={ref}>
-      <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
+      <button type="button" className={button} id={id} aria-label={describe && `${label}: ${describe}`} aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
       {open && <div className="menu" onClick={(e) => { if (e.target.closest('button')) setOpen(false); }}>{children}</div>}
     </span>
   );

@@ -112,6 +112,8 @@ describe('saving and undoing from the app', () => {
     await undone('WR-101', { type: 'snooze', until: '2026-12-28T12:30:00.000Z' });
     await undone('WR-106', { type: 'assign', to: 'priya' });
     await undone('WR-107', { type: 'assign', to: 'meera' });
+    await undone('WR-107', { type: 'plan', date: '2026-12-31' });
+    await undone('WR-107', { type: 'plan', date: null });
   });
   it('undoing work you gave yourself leaves the wait with you', () => undone('WR-101', { type: 'assign', to: 'ananya' }));
   it('undoing “bring back” keeps the time it was really finished', () => undone(rows.tasks.find((t) => t.status === 'done').id, { type: 'reopen' }));

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readWorkbook } from '../scripts/workbook.mjs';
-import { load, personWork, search, view } from '../src/lib/work.js';
+import { load, personWork, search, view, week } from '../src/lib/work.js';
 import { parseLinks, rulesDraft } from '../src/lib/briefing.js';
 import { makeClock, snoozeTimes } from '../src/lib/words.js';
 
@@ -51,6 +51,22 @@ describe('one person’s work', () => {
     expect(later({ status: 'snoozed', snoozed_until: '2026-12-29T09:00:00+05:30' })).toBe(true);
     expect(later({ planned_for: null })).toBe(false);
     expect(later({ planned_for: null, due_at: '2026-12-30T09:00:00+05:30' })).toBe(true);
+  });
+});
+
+describe('the planner', () => {
+  const plan = (values) => { const { days, later, unplanned } = week(changed('WR-114', values), 'rohan'), ids = (xs) => xs.map((t) => t.id); return { days: days.map((d) => `${d.name}: ${d.hours} h, ${ids(d.tasks).join(' ')}`), later: ids(later), unplanned: ids(unplanned) }; };
+  it('shows five days from the demo day', () => {
+    expect(plan({})).toEqual({ days: ['Today: 1 h, WR-101', 'Tomorrow: 6 h, WR-107 WR-113 WR-114', 'Wednesday: 2 h, WR-115', 'Thursday: 0 h, ', 'Friday: 0 h, '], later: [], unplanned: [] });
+  });
+  it('never loses a task, whatever day it has', () => {
+    expect(plan({ planned_for: null }).unplanned).toEqual(['WR-114']);
+    expect(plan({ planned_for: '2027-01-02' }).later).toEqual(['WR-114']);
+    expect(plan({ planned_for: '2026-12-20' }).days[0]).toBe('Today: 4 h, WR-101 WR-114');
+  });
+  it('names days around today, and others by date', () => {
+    const { time } = view(raw, me);
+    expect(['2026-12-27', '2026-12-28', '2026-12-29', '2027-01-03', '2027-01-04', '2026-12-20'].map((d) => time.dayName(time.daysTo(d)))).toEqual(['Yesterday', 'Today', 'Tomorrow', 'Sunday', '4 Jan', '20 Dec']);
   });
 });
 

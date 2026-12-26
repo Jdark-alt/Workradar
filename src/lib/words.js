@@ -13,7 +13,7 @@ export function makeClock(now, timeZone) {
   };
   const today = Math.floor(wall(now) / DAY);
   const days = (t) => Math.floor(wall(t) / DAY) - today;
-  const say = (t, options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(wall(t));
+  const say = (t, options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(t);
   const clock = (t) => { const d = new Date(wall(t)), h = d.getUTCHours(); return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
   const when = (t) => {
     const d = days(t);
@@ -24,9 +24,14 @@ export function makeClock(now, timeZone) {
   };
   // The real moment when the wall shows a given time.
   const real = (t) => new Date(t - (wall(t) - t)).toISOString();
-  const weekday = (t) => say(t, days(t) < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
+  const DATE = { day: 'numeric', month: 'short' };
+  // A day, as a number counted from today.
+  const dayDate = (n) => say((today + n) * DAY, DATE);
+  const dayName = (n) => ({ '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[n] ?? (n > 1 && n < 7 ? say((today + n) * DAY, { weekday: 'long' }) : dayDate(n)));
+  const weekday = (t) => dayName(days(t));
   return {
-    now, days, clock, when,
+    now, days, clock, when, dayName, dayDate,
+    daysTo: (date) => Date.parse(date) / DAY - today,
     // A calendar day such as 2026-12-28, counted from today.
     date: (day) => new Date((today + day) * DAY).toISOString().slice(0, 10),
     moment: (date, hours) => real(Date.parse(`${date}T${hours}:00Z`)),

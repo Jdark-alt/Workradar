@@ -26,3 +26,7 @@ What it changed: the database, import, access rules and summary function were fi
 What they changed: `.github/workflows/supabase.yml` sets up Supabase or resets the demo from the GitHub website, and `scripts/check-secrets.mjs` checks the saved values first. The owner agreed to keep the keys as GitHub secrets for this. The spec's `npx supabase db push` was also corrected to `npx supabase db push --remote`, because the current command line changes a local database without it.
 
 First run on the real project: everything connected. Two wording problems were fixed. A person's summary said “needs your approval”, which is wrong for one of its two readers, so the prompt now asks for names. Undoing an assignment was logged as “gave nobody”, and is now “removed the owner from” (`0002_timeline_wording.sql`).
+
+> Lets do it via github pages only? unless the brief explicitly said to use vercel?
+
+What it changed: the assignment does not name a host, so the app goes on GitHub Pages (`.github/workflows/pages.yml`) and Vercel is out of the spec. It happens before step 3 instead of in step 10.

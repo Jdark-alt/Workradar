@@ -15,7 +15,7 @@ The messages are demo data from an Excel workbook. The app says so. It never cla
 data/WorkRadar demo data.xlsx
         |  npm run import (your computer, secret key)
         v
-Supabase: sign-in + database + access rules  <----  React app on Vercel (publishable key)
+Supabase: sign-in + database + access rules  <----  React app on GitHub Pages (publishable key)
         ^                                                |
         |  reads as the signed-in person                 |  functions.invoke('summary')
         +------- Supabase function "summary" <-----------+
@@ -23,14 +23,14 @@ Supabase: sign-in + database + access rules  <----  React app on Vercel (publish
                         v
                  Claude Haiku 5.5
 
-GitHub holds the code. Each push runs the tests, and Vercel deploys the main branch.
+GitHub holds the code. Each push runs the tests, and GitHub Pages shows the main branch.
 ```
 
 | Setting | Where it goes | Secret? |
 |---|---|---|
-| `VITE_SUPABASE_URL` | `.env` and Vercel | No |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env` and Vercel | No. Access rules protect the data |
-| `VITE_DEMO_PASSWORD` | `.env` and Vercel | No. It opens the made-up demo accounts only |
+| `VITE_SUPABASE_URL` | `.env`. For the live app, the GitHub secret `SUPABASE_URL` | No |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env`. For the live app, the GitHub secret `SUPABASE_PUBLISHABLE_KEY` | No. Access rules protect the data |
+| `VITE_DEMO_PASSWORD` | `.env`. For the live app, the GitHub secret `DEMO_PASSWORD` | No. It opens the made-up demo accounts only |
 | `SUPABASE_URL` | `.env` | No |
 | `SUPABASE_SECRET_KEY` | `.env`, or a GitHub secret for the setup button | **Yes** |
 | `DEMO_PASSWORD` | `.env`, or a GitHub secret. Same value as `VITE_DEMO_PASSWORD` | No |
@@ -186,7 +186,7 @@ Run `npm test` and `npm run build`, then commit, after each step.
 | 9 | Remove the old mock data | `src/data/seed.js`, `src/lib/priority.js` and `src/lib/store.js` are gone. Their tests now cover the new code. `design/build.mjs` needs those files, so remove it too |
 | 10 | Deploy | See below |
 
-**Deploy. Owner:** on Vercel, import the GitHub repository, choose Vite, add only the three `VITE_` settings, and deploy.
+**Deploy.** The owner chose GitHub Pages instead of Vercel, and to do it early so each step can be opened. **Owner:** on GitHub, under Settings, Pages, set Source to “GitHub Actions”. From then on `.github/workflows/pages.yml` puts `main` online after each change, using the values already saved as GitHub secrets.
 
 ## 11. Final check
 Do this in the deployed app, in a private window.

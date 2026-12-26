@@ -27,7 +27,7 @@ Open the address it prints. To see live AI locally, copy `.env.example` to `.env
 
 To set up Supabase or reset the demo without a terminal, use “Set up Supabase” in the GitHub Actions tab. Section 4 of the spec explains it.
 
-The built app works on a static host such as GitHub Pages. Live AI does not run there, because the key must stay on a server.
+The app is hosted on GitHub Pages, which updates each time `main` changes. AI summaries come from the Supabase function, so the Claude key never reaches the browser. “Draft a message with AI” still needs the local proxy, so it does not work there.
 
 ## Where things are
 | Folder | Contents |

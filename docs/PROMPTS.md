@@ -13,3 +13,8 @@ This changed the product: team members became users, and the PRD, spec and data 
 
 ## 4. Your own follow-up prompts
 Add any prompt you use to change the project from here on, with what it changed.
+
+### Step 1: setup
+> Read CLAUDE.md and docs/02-SPEC.md in full, then look at the screens in docs/design. Start with step 1 of the build order. Tell me exactly which setup steps need me, one at a time, and never ask me to paste a key into this chat. After each step, run the tests and the build, commit, and tell me what I can look at. Stop and ask if something in the spec does not work on real Supabase.
+
+What it changed: the database, import, access rules and summary function were first run on a local copy of Supabase, with a stand-in for Claude. None of them needed a fix. Two files were added or changed: `.github/workflows/test.yml` runs the tests and the build on every push, and `.gitignore` now skips the folder the Supabase command line creates.

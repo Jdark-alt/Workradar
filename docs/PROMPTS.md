@@ -18,3 +18,9 @@ Add any prompt you use to change the project from here on, with what it changed.
 > Read CLAUDE.md and docs/02-SPEC.md in full, then look at the screens in docs/design. Start with step 1 of the build order. Tell me exactly which setup steps need me, one at a time, and never ask me to paste a key into this chat. After each step, run the tests and the build, commit, and tell me what I can look at. Stop and ask if something in the spec does not work on real Supabase.
 
 What it changed: the database, import, access rules and summary function were first run on a local copy of Supabase, with a stand-in for Claude. None of them needed a fix. Two files were added or changed: `.github/workflows/test.yml` runs the tests and the build on every push, and `.gitignore` now skips the folder the Supabase command line creates.
+
+> Can we do this without the terminal?
+
+> Build the GitHub button
+
+What they changed: `.github/workflows/supabase.yml` sets up Supabase or resets the demo from the GitHub website, and `scripts/check-secrets.mjs` checks the saved values first. The owner agreed to keep the keys as GitHub secrets for this. The spec's `npx supabase db push` was also corrected to `npx supabase db push --remote`, because the current command line changes a local database without it.

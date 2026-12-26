@@ -30,10 +30,10 @@ await step('Manager signs in', 'npm run import, and check the two VITE_SUPABASE 
 await step('Team member signs in', 'npm run import', async () => { member = await signIn('rohan'); });
 if (manager && member) {
   await step('Manager sees the whole team', 'npm run import', async () => { const n = await count(manager, 'tasks'); expect(n >= 32, `expected at least 32 tasks, got ${n}`); return `${n} tasks`; });
-  await step('Member sees only their own work', 'npx supabase db push. Do not loosen an access rule', async () => {
+  await step('Member sees only their own work', 'npx supabase db push --remote. Do not loosen an access rule', async () => {
     const all = await count(manager, 'tasks'), n = await count(member, 'tasks'); expect(n >= 6 && n < all / 2, `expected about 6 tasks, got ${n}`); return `${n} tasks`;
   });
-  await step('Member cannot see unowned work', 'npx supabase db push', async () => { const { data } = await member.from('tasks').select('id').eq('id', 'WR-106'); expect(data?.length === 0, 'WR-106 is visible'); });
+  await step('Member cannot see unowned work', 'npx supabase db push --remote', async () => { const { data } = await member.from('tasks').select('id').eq('id', 'WR-106'); expect(data?.length === 0, 'WR-106 is visible'); });
   await step('Member cannot read the team briefing', 'npx supabase functions deploy summary', async () => {
     const { error } = await member.functions.invoke('summary', { body: { person_id: null } }); expect(error?.context?.status === 403, `expected a refusal, got ${error?.context?.status ?? 'an answer'}`);
   });

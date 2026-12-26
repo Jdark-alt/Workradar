@@ -1,0 +1,90 @@
+# The setup button. Sets up Supabase, or resets the demo, without a terminal.
+# Values come from Settings > Secrets and variables > Actions. Each step gets only the ones it needs.
+name: Set up Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to do. Both choices replace all demo data
+        type: choice
+        options:
+          - Set up everything
+          - Reset the demo
+        default: Set up everything
+      demo_day:
+        description: Demo day, like 2026-12-28. Leave empty for today
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase
+
+env:
+  SUPABASE_CLI: supabase@3.8.0
+
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Check the saved values
+        env:
+          JOB: ${{ inputs.job }}
+          DEMO_DAY: ${{ inputs.demo_day }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/check-secrets.mjs
+
+      - name: Create the tables and access rules
+        if: inputs.job == 'Set up everything'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          ref="${SUPABASE_URL#https://}"
+          npx --yes "$SUPABASE_CLI" link --project-ref "${ref%%.*}" --yes
+          npx --yes "$SUPABASE_CLI" db push --remote --yes
+
+      - name: Save the Claude key and deploy the summary function
+        if: inputs.job == 'Set up everything'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          file="$RUNNER_TEMP/function.env"
+          trap 'rm -f "$file"' EXIT
+          (umask 077; printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" > "$file")
+          npx --yes "$SUPABASE_CLI" secrets set --env-file "$file" --remote --yes
+          npx --yes "$SUPABASE_CLI" functions deploy summary --remote --use-api --yes
+
+      - name: Fill in the demo data
+        env:
+          DEMO_DAY: ${{ inputs.demo_day }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: node scripts/import-data.mjs ${DEMO_DAY:+"$DEMO_DAY"}
+
+      - name: Check that everything is connected
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: node scripts/check-setup.mjs

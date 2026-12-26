@@ -32,9 +32,10 @@ GitHub holds the code. Each push runs the tests, and Vercel deploys the main bra
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env` and Vercel | No. Access rules protect the data |
 | `VITE_DEMO_PASSWORD` | `.env` and Vercel | No. It opens the made-up demo accounts only |
 | `SUPABASE_URL` | `.env` | No |
-| `SUPABASE_SECRET_KEY` | `.env` only | **Yes** |
-| `DEMO_PASSWORD` | `.env` only. Same value as `VITE_DEMO_PASSWORD` | No |
-| `ANTHROPIC_API_KEY` | Supabase secret only | **Yes** |
+| `SUPABASE_SECRET_KEY` | `.env`, or a GitHub secret for the setup button | **Yes** |
+| `DEMO_PASSWORD` | `.env`, or a GitHub secret. Same value as `VITE_DEMO_PASSWORD` | No |
+| `ANTHROPIC_API_KEY` | Supabase secret. Also a GitHub secret while the setup button runs, then deleted there | **Yes** |
+| `SUPABASE_ACCESS_TOKEN` | GitHub secret, only for the setup button. Deleted after setup | **Yes** |
 | `AI_BUDGET_USD` | Supabase secret, optional. Default `0.50` | No |
 
 ## 3. What already exists
@@ -58,11 +59,18 @@ The project owner does the steps marked **Owner**. They need an account or a sec
 2. **Owner:** create a Supabase project. Under API keys, find the project URL, the publishable key and the secret key.
 3. **Owner:** copy `.env.example` to `.env` and fill it in. Choose a demo password you use nowhere else. Never paste keys into a chat or a commit.
 4. **Owner:** `npx supabase login`, then `npx supabase link` and choose the project.
-5. `npx supabase db push` creates the tables and access rules.
+5. `npx supabase db push --remote` creates the tables and access rules. Without `--remote` it changes a local database, not the project.
 6. `npm run import` prints `Done: 8 people, 32 tasks, 43 messages`.
 7. **Owner:** `npx supabase secrets set ANTHROPIC_API_KEY=your-key`.
 8. `npx supabase functions deploy summary`.
 9. `npm run check` ends with `Everything is connected.` **Do not start on screens until it does.**
+
+**Without a terminal.** The owner chose this way. It replaces steps 3 to 9.
+
+1. **Owner:** on GitHub, under Settings, Secrets and variables, Actions, save six repository secrets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN`, `DEMO_PASSWORD` and `ANTHROPIC_API_KEY`.
+2. **Owner:** under Actions, open “Set up Supabase” and run “Set up everything”. It works once `.github/workflows/supabase.yml` is on `main`.
+3. The last step of the run ends with `Everything is connected.`
+4. **Owner:** delete the access token in Supabase, and `SUPABASE_ACCESS_TOKEN` and `ANTHROPIC_API_KEY` on GitHub. “Reset the demo” does not need them.
 
 If Claude Code runs in the cloud, it may not be able to reach Supabase. Then the owner runs steps 4 to 9 on their own computer, and pastes the output of step 9, which holds no secrets.
 
@@ -189,7 +197,7 @@ Do this in the deployed app, in a private window.
 4. “Prepare demo” is listed. Priya is no longer waiting on Rohan. The timeline on Today says Rohan finished the review.
 5. Press Refresh on Rohan’s summary. It is written by Claude and no longer says the review is waiting.
 6. Assign “Invoice PDFs show the wrong tax for three accounts” to Priya, then undo it.
-7. Run `npm run import` to reset the demo, then `npm run check`.
+7. Run “Reset the demo” on GitHub, or `npm run import` and then `npm run check`.
 
 ## 12. Rules
 - Never put the Supabase secret key or the Claude key in `src/`, in a `VITE_` setting, in a commit, or on screen.

@@ -25,6 +25,8 @@ Open the address it prints. To see live AI locally, copy `.env.example` to `.env
 | `npm run build` then `npm run preview` | Builds and serves the finished app |
 | `npm run design` | Rebuilds the design screens from the shared styles |
 
+To set up Supabase or reset the demo without a terminal, use “Set up Supabase” in the GitHub Actions tab. Section 4 of the spec explains it.
+
 The built app works on a static host such as GitHub Pages. Live AI does not run there, because the key must stay on a server.
 
 ## Where things are

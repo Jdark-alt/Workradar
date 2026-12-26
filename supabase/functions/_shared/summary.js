@@ -26,7 +26,7 @@ export function prompt(input) {
   const { person, manager } = input;
   const f = facts(input);
   const job = person
-    ? `Summarise what ${person.name} is working on, for their manager ${manager.name}. ${person.name} can read this too. Cover, in this order: what they are working on now, what is stopping them if anything, and what is due next.`
+    ? `Summarise what ${person.name} is working on, for their manager ${manager.name}. Both of them read these same words, so call each of them by name. Never write "you" or "your". Cover, in this order: what they are working on now, what is stopping them if anything, and what is due next.`
     : `Write the morning-style briefing for ${manager.name}, an engineering manager. Speak to them as "you". Say what to do first and why, then what is next. Mention unowned work if there is any.`;
   return `${job}
 

@@ -19,7 +19,7 @@ Open the address it prints. To see live AI locally, copy `.env.example` to `.env
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the app for development |
-| `npm test` | Runs the 37 automated tests |
+| `npm test` | Runs the automated tests |
 | `npm run import` | Fills Supabase from the demo workbook. Resets the demo |
 | `npm run check` | Checks sign-in, access, data and AI on your Supabase project |
 | `npm run build` then `npm run preview` | Builds and serves the finished app |

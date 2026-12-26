@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readWorkbook } from '../scripts/workbook.mjs';
@@ -23,7 +23,7 @@ beforeAll(async () => {
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to authenticated;`);
-  await db.exec(readFileSync('supabase/migrations/0001_workradar.sql', 'utf8'));
+  for (const f of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
   rows.people.forEach((p, n) => { p.auth_id = uid(n + 1); });
   for (const p of [...rows.people, { auth_id: uid(999) }]) await db.query('insert into auth.users values ($1)', [p.auth_id]);
   const fill = async (table, list) => { for (const r of list) { const k = Object.keys(r); await db.query(`insert into ${table} (${k}) values (${k.map((_, i) => `$${i + 1}`)})`, Object.values(r)); } };
@@ -80,6 +80,10 @@ describe('who can change what', () => {
     expect(r).toEqual([{ owner_id: 'meera', waiting_on: 'meera' }]);
     expect(await as('ananya', `update tasks set owner_id = 'priya' where id = 'WR-106' returning owner_id`)).toHaveLength(1);
   });
+  it('assigning and undoing it both read well in the timeline', async () => {
+    const r = await as('ananya', `update tasks set owner_id = 'priya' where id = 'WR-106'`, `update tasks set owner_id = null where id = 'WR-106'`, `select body from events where actor_id = 'ananya' order by id`);
+    expect(r.map((e) => e.body)).toEqual(['Ananya gave Priya “Invoice PDFs show the wrong tax for three accounts”', 'Ananya removed the owner from “Invoice PDFs show the wrong tax for three accounts”']);
+  });
   it('nobody can make themselves a manager', () => expect(as('kabir', `update people set access = 'manager' where id = 'kabir'`)).rejects.toThrow(/permission denied/));
 });
 
@@ -103,6 +107,9 @@ describe('AI summaries', () => {
   it('a person’s prompt holds their work and nobody else’s', () => {
     const p = prompt(input('kabir'));
     expect(p).toContain('WR-110'); expect(p).toContain('WR-104'); expect(p).not.toContain('WR-129');
+  });
+  it('a person’s summary uses names, because the manager reads the same words', () => {
+    expect(prompt(input('rohan'))).toContain('Never write "you" or "your"'); expect(prompt(input())).toContain('Speak to them as "you"');
   });
   it('drops sentences that link to a task that does not exist', () => {
     expect(check('{"headline":"H","sentences":["A [[WR-110|x]].","B [[WR-999|y]].","C"]}', input().tasks).sentences).toEqual(['A [[WR-110|x]].']);

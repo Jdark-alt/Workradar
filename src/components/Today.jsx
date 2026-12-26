@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { fallback } from '../../supabase/functions/_shared/summary.js';
 import { parseLinks } from '../lib/briefing.js';
 import { reasons } from '../lib/work.js';
-import { lower } from '../lib/words.js';
-import { Who, link } from './Bits.jsx';
+import { Chain, Who, link } from './Bits.jsx';
 
 function Briefing({ data }) {
   const { open, done, people, me, time, timeZone } = data;
@@ -23,7 +22,7 @@ function Briefing({ data }) {
 
 export default function Today({ data }) {
   const [allDay, setAllDay] = useState(false);
-  const { open, blocked, events, time, call } = data;
+  const { open, blocked, events, time } = data;
   const now = open.filter((t) => t.band === 'now');
   const shown = allDay ? events : events.slice(-6);
   return (
@@ -48,12 +47,7 @@ export default function Today({ data }) {
         </div>
         <div className="col-b">
           <h2 className="h2">Who is blocked</h2>
-          {blocked.map((t) => (
-            <a className="chain" key={t.id} href={link(t.id)}>
-              <span className="rail"><span>{t.waiting.map(call).join(', ')}</span><span className="track" /><span className="wait">{t.blocked_since ? `waiting ${time.waited(t.blocked_since)} for` : 'waiting for'}</span><span className="track" /><span>{call(t.waiting_on ?? t.owner_id)}</span></span>
-              <span className="s">{t.title}{t.status === 'snoozed' ? ` (${lower(time.until(t.snoozed_until))})` : ''}</span>
-            </a>
-          ))}
+          {blocked.map((t) => <Chain key={t.id} task={t} data={data} />)}
           {!blocked.length && <p className="none">Nobody is blocked.</p>}
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { first, initials, snoozeTimes } from '../lib/words.js';
+import { first, initials, lower, snoozeTimes } from '../lib/words.js';
 import { isOpen } from '../lib/work.js';
 
 export const Mark = () => (
@@ -12,6 +12,16 @@ export const Who = ({ id, data }) => (id
   ? <span className="who"><span className="av" aria-hidden="true">{initials(data.name(id))}</span>{data.call(id)}</span>
   : <span className="who"><span className="av av-none" aria-hidden="true">?</span>No owner</span>);
 export const link = (id) => `#${id.toLowerCase()}`;
+
+// Who is stuck, for how long, and on whom.
+export function Chain({ task: t, data: { time, call }, who = t.waiting }) {
+  return (
+    <a className="chain" href={link(t.id)}>
+      <span className="rail"><span>{who.map(call).join(', ')}</span><span className="track" /><span className="wait">{t.blocked_since ? `waiting ${time.waited(t.blocked_since)} for` : 'waiting for'}</span><span className="track" /><span>{call(t.waiting_on ?? t.owner_id)}</span></span>
+      <span className="s">{t.title}{t.status === 'snoozed' ? ` (${lower(time.until(t.snoozed_until))})` : ''}</span>
+    </a>
+  );
+}
 
 export function Menu({ label, className = '', button = 'btn', children }) {
   const [open, setOpen] = useState(false);
@@ -48,6 +58,9 @@ export function Actions({ task, data, act, long, boxed }) {
           </button>
         ))}
       </Menu>}
+      {long && task.owner_id === data.me.id && (task.status === 'todo'
+        ? <button type="button" className="btn" onClick={() => act({ type: 'start', id: task.id })}>Start</button>
+        : <button type="button" className="btn" onClick={() => act({ type: 'pause', id: task.id })}>Pause</button>)}
       <Menu label="Snooze" className={long ? 'menu-left' : ''}>
         {snoozeTimes(data.time).map(([l, until]) => <button type="button" key={l} onClick={() => act({ type: 'snooze', id: task.id, until })}>{l}</button>)}
         {stuck && <p className="s" style={{ whiteSpace: 'normal', padding: '8px 10px' }}>{stuck} will stay blocked while this is snoozed.</p>}

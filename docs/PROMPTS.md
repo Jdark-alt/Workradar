@@ -41,3 +41,14 @@ No new prompt. Today, the priority feed, item details and search now use `src/li
 - **“Reset sample data” left the footer.** The data is shared now, so resetting it is a button on GitHub that only the owner can press.
 
 Until step 7 the briefing on Today comes from the ranking rules, and says so.
+
+### Step 4: My work and Add a task
+> Start step 4
+
+What it changed: team members have a My work page with check buttons, and can add tasks. The person page (`#person-rohan`) was built here instead of in step 6, because this step is proved by Ananya seeing Rohan's new task on it. Both pages use one shared list, `WorkList.jsx`, and a test checks that the list is the same for the manager and for each person.
+
+Choices the spec left open:
+- “Today” is what was planned for today or before, plus anything due by the end of today.
+- Snoozed work stays in “Later” with its return time, so nobody loses sight of it.
+- A new task is due at 5:00 PM unless the person changes the time.
+- “Start” and “Pause” are on the item page, for a person's own tasks.

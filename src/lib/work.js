@@ -47,6 +47,22 @@ export function view(raw, me) {
 }
 export const isOpen = (t) => t.status === 'todo' || t.status === 'in_progress';
 
+// One person's work, in the order they need it. A manager and the person get the same answer.
+export function personWork(data, id) {
+  const today = data.time.date(0);
+  const own = data.all.filter((t) => t.owner_id === id);
+  const left = own.filter((t) => t.status !== 'done').sort((a, b) => (a.planned_for ?? '9').localeCompare(b.planned_for ?? '9') || new Date(a.due_at) - new Date(b.due_at));
+  // Today is what was planned for today or before, and anything due by the end of today.
+  const now = (t) => isOpen(t) && ((t.planned_for && t.planned_for <= today) || data.time.days(t.due_at) <= 0);
+  return {
+    waitingOn: data.blocked.filter((t) => t.waiting_on === id && t.waiting.some((p) => p !== id)),
+    waitingFor: data.blocked.filter((t) => t.waiting.includes(id) && t.waiting_on !== id),
+    today: left.filter(now), later: left.filter((t) => !now(t)),
+    done: own.filter((t) => t.status === 'done' && data.time.days(t.done_at) === 0),
+    hours: own.filter(isOpen).reduce((n, t) => n + Number(t.hours ?? 0), 0),
+  };
+}
+
 export function search(data, query, source) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
@@ -63,6 +79,7 @@ export function search(data, query, source) {
 // What each action writes.
 export const change = (action) => ({
   assign: { owner_id: action.to }, done: { status: 'done' }, reopen: { status: 'todo' },
+  start: { status: 'in_progress' }, pause: { status: 'todo' },
   snooze: { status: 'snoozed', snoozed_until: action.until },
 }[action.type]);
 
@@ -71,6 +88,13 @@ export async function save(client, id, values) {
   if (error) throw new Error(error.message);
   if (!data.length) throw new Error('No task was changed'); // the access rules hid it
   return data[0];
+}
+
+// The database gives a new task its number and source.
+export async function insert(client, values) {
+  const { data, error } = await client.from('tasks').insert(values).select().single();
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 const UNDO = ['owner_id', 'waiting_on', 'status', 'snoozed_until', 'done_at'];
@@ -103,21 +127,25 @@ export function useWork(me) {
   }, [put]);
   useEffect(() => { reload(); return () => { turn.current++; }; }, [reload, me.id]);
 
-  // Resolves to true when it was saved.
-  const write = useCallback((id, show, job) => {
-    const before = latest.current.tasks.find((t) => t.id === id);
+  // One at a time, then a fresh read once nothing is left to save. Resolves to true when it was saved.
+  const line = useCallback((job, failed) => {
     waiting.current++;
-    patch(id, show);
     const done = queue.current.then(async () => {
       let ok = true;
-      try { patch(id, await job()); } catch { ok = false; patch(id, before); }
+      try { await job(); } catch { ok = false; failed?.(); }
       waiting.current--;
       if (!waiting.current) reload();
       return ok;
     });
     queue.current = done;
     return done;
-  }, [patch, reload]);
+  }, [reload]);
+
+  const write = useCallback((id, show, job) => {
+    const before = latest.current.tasks.find((t) => t.id === id);
+    patch(id, show);
+    return line(async () => patch(id, await job()), () => patch(id, before));
+  }, [patch, line]);
 
   // Returns { saved, undo }.
   const act = useCallback((action) => {
@@ -127,5 +155,10 @@ export function useWork(me) {
     return { saved: write(old.id, show, () => save(db, old.id, values)), undo: () => write(old.id, old, () => restore(db, old)) };
   }, [write]);
 
-  return { raw, failed: failed && !raw, reload, act };
+  const add = useCallback((values) => line(async () => {
+    const task = await insert(db, values);
+    put({ ...latest.current, tasks: [...latest.current.tasks, task] });
+  }), [line, put]);
+
+  return { raw, failed: failed && !raw, reload, act, add };
 }

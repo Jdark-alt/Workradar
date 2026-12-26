@@ -37,6 +37,7 @@ export default function Detail({ task, data, act }) {
   const { me, manager, time, name } = data;
   const place = data.open.findIndex((t) => t.id === task.id) + 1;
   const status = task.status === 'done' ? time.done(task.done_at) : task.status === 'snoozed' ? time.until(task.snoozed_until) : time.due(task.due_at);
+  const doing = task.status === 'in_progress' ? 'In progress · ' : '';
   const ask = task.decision_needed && isOpen(task) && (task.waiting_on === me.id || (manager && !task.owner_id));
   const boxed = ask && canChange(task, data);
   return (
@@ -45,7 +46,7 @@ export default function Detail({ task, data, act }) {
       <div className="detail">
         <div>
           <h1 className="title">{task.title}</h1>
-          <p className="meta">{task.id} · {task.owner_id ? `Owned by ${task.owner_id === me.id ? 'you' : name(task.owner_id)}` : 'No owner'} · {status}</p>
+          <p className="meta">{task.id} · {task.owner_id ? `Owned by ${task.owner_id === me.id ? 'you' : name(task.owner_id)}` : 'No owner'} · {doing}{status}</p>
           {task.summary && <p className="lead">{task.summary}</p>}
           {ask && <div className="ask"><span>Waiting on you: {lower(task.decision_needed)}</span>{boxed && <Done task={task} act={act} main />}</div>}
           {task.waiting.length > 0 && task.status !== 'done' && <p>{task.waiting.map(name).join(' and ')} {task.waiting.length > 1 ? 'have' : 'has'} been blocked{task.blocked_since && ` for ${time.waited(task.blocked_since)}`}.</p>}

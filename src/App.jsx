@@ -9,11 +9,13 @@ import Today from './components/Today.jsx';
 import Feed from './components/Feed.jsx';
 import Detail from './components/Detail.jsx';
 import Search from './components/Search.jsx';
+import MyWork from './components/MyWork.jsx';
+import Person from './components/Person.jsx';
 
 const route = () => window.location.hash.slice(1).toLowerCase();
 const go = (to) => { window.location.hash = to; };
 const STATES = { normal: 'Sample day', clear: 'Everything done', partial: 'One tool is down', down: 'Nothing loads' };
-const SAID = { assign: 'Assigned', done: 'Marked done', snooze: 'Snoozed', reopen: 'Brought back' };
+const SAID = { assign: 'Assigned', done: 'Marked done', snooze: 'Snoozed', reopen: 'Brought back', start: 'Started', pause: 'Paused' };
 const TITLES = { today: 'Today', feed: 'Priority feed', team: 'Team', work: 'My work', planner: 'Planner', search: 'Search', connections: 'Connections' };
 
 // Screens that are still to be built.
@@ -40,7 +42,7 @@ export default function App() {
 
 function Shell({ me, signOut }) {
   const manager = me.access === 'manager';
-  const { raw, failed, reload, act: change } = useWork(me);
+  const { raw, failed, reload, act: change, add: insert } = useWork(me);
   const [asked, setAsked] = useState(route);
   const page = resolve(asked, me.access);
   const [query, setQuery] = useState('');
@@ -65,9 +67,11 @@ function Shell({ me, signOut }) {
     check(saved);
   };
   const check = async (saved) => { if (!await saved) setToast({ text: 'We could not save that. Check your connection and try again.' }); };
+  const add = async (values) => { const ok = await insert(values); if (ok) setToast({ text: 'Task added' }); return ok; };
+  const person = page.startsWith('person-') && shown?.team.find((p) => `person-${p.id}` === page);
   const task = shown?.all.find((t) => t.id.toLowerCase() === page);
   const onItem = page.startsWith('wr-');
-  const tab = (to, label) => <a className={`tab${page === to || (onItem && to === 'feed') ? ' tab-on' : ''}`} aria-current={page === to ? 'page' : undefined} href={`#${to}`}>{label}</a>;
+  const tab = (to, label) => <a className={`tab${page === to || (onItem && to === 'feed') || (page.startsWith('person-') && to === 'team') ? ' tab-on' : ''}`} aria-current={page === to ? 'page' : undefined} href={`#${to}`}>{label}</a>;
 
   return (
     <div className="page">
@@ -87,10 +91,13 @@ function Shell({ me, signOut }) {
       ) : !shown ? <p className="opening" role="status">Loading your work</p>
         : page === 'today' ? <Today data={shown} />
         : page === 'feed' ? <Feed data={shown} act={act} />
+        : page === 'work' ? <MyWork data={shown} act={act} add={add} />
+        : person ? <Person key={person.id} person={person} data={shown} add={add} />
         : page === 'search' ? <Search data={shown} query={query} setQuery={setQuery} />
         : task ? <Detail key={task.id} task={task} data={shown} act={act} />
         : onItem ? <Notice title="We could not find that task" text="It may have been removed, or it belongs to someone else."><a className="btn btn-main" href={`#${home(me.access)}`}>{manager ? 'Go to Today' : 'Go to My work'}</a></Notice>
-        : <Soon title={TITLES[page] ?? 'Person'} />}
+        : page.startsWith('person-') ? <Notice title="We could not find that person" text="They may not be on your team."><a className="btn btn-main" href="#team">Go to Team</a></Notice>
+        : <Soon title={TITLES[page]} />}
       <footer className="foot">
         <span>Sample data for a made-up team.{raw?.settings.demo_now && shown ? ` The clock is fixed at ${shown.time.clock(shown.time.now)}.` : ''}</span>
         {manager && <label>Demo view <select value={demo} onChange={(e) => setDemo(e.target.value)}>{Object.entries(STATES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}

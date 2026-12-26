@@ -22,17 +22,25 @@ export function makeClock(now, timeZone) {
     if (d === 1) return `Tomorrow, ${clock(t)}`;
     return d < 0 ? `${-d} days ago` : `In ${d} days`;
   };
+  // The real moment when the wall shows a given time.
+  const real = (t) => new Date(t - (wall(t) - t)).toISOString();
+  const weekday = (t) => say(t, days(t) < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
   return {
     now, days, clock, when,
+    // A calendar day such as 2026-12-28, counted from today.
+    date: (day) => new Date((today + day) * DAY).toISOString().slice(0, 10),
+    moment: (date, hours) => real(Date.parse(`${date}T${hours}:00Z`)),
+    // For lists, where space is tight.
+    short: (t) => (new Date(t) < new Date(now) ? 'Overdue' : days(t) === 1 ? when(t) : `Due ${days(t) === 0 ? clock(t) : weekday(t)}`),
     due: (t) => (new Date(t) < new Date(now) ? `Overdue since ${lower(when(t))}` : `Due ${lower(when(t))}`),
     done: (t) => (days(t) === 0 ? `Done at ${clock(t)}` : `Done ${lower(when(t))}`),
     until: (t) => {
       const d = days(t);
-      return `Snoozed until ${d <= 1 ? lower(when(t)) : `${say(t, d < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' })}, ${clock(t)}`}`;
+      return `Snoozed until ${d <= 1 ? lower(when(t)) : `${weekday(t)}, ${clock(t)}`}`;
     },
     waited: (since) => { const m = Math.floor((new Date(now) - new Date(since)) / 60000), h = Math.floor(m / 60); return h < 1 ? `${m} min` : `${h} h`; },
     // A real moment, from a number of days after today and an hour.
-    at: (day, hour) => { const t = (today + day) * DAY + hour * 3600000; return new Date(t - (wall(t) - t)).toISOString(); },
+    at: (day, hour) => real((today + day) * DAY + hour * 3600000),
     toMonday: ((8 - new Date(today * DAY).getUTCDay()) % 7) || 7,
   };
 }

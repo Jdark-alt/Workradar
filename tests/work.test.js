@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readWorkbook } from '../scripts/workbook.mjs';
-import { load, search, view } from '../src/lib/work.js';
+import { load, personWork, search, view } from '../src/lib/work.js';
 import { parseLinks, rulesDraft } from '../src/lib/briefing.js';
 import { makeClock, snoozeTimes } from '../src/lib/words.js';
 
@@ -36,6 +36,24 @@ describe('the work Ananya sees', () => {
   });
 });
 
+describe('one person’s work', () => {
+  const as = (id) => raw.people.find((p) => p.id === id);
+  const seenBy = (id) => (id === 'ananya' ? view(raw, me) : view({ ...raw, tasks: raw.tasks.filter((t) => t.owner_id === id || t.waiting_on === id || raw.waiting.some((w) => w.task_id === t.id && w.person_id === id)) }, as(id)));
+  const ids = (w) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Array.isArray(v) ? v.map((t) => t.id) : v]));
+  it('sorts Rohan’s five open tasks into today and later, with who waits for whom', () => {
+    expect(ids(personWork(seenBy('rohan'), 'rohan'))).toEqual({ waitingOn: ['WR-107'], waitingFor: ['WR-102'], today: ['WR-101'], later: ['WR-107', 'WR-113', 'WR-114', 'WR-115'], done: [], hours: 9 });
+  });
+  it('is the same for the manager and for each person', () => {
+    for (const { id } of raw.people.filter((p) => p.manager_id)) expect(ids(personWork(view(raw, me), id))).toEqual(ids(personWork(seenBy(id), id)));
+  });
+  it('keeps snoozed and unplanned work in later, unless it is due today', () => {
+    const later = (values) => ids(personWork(changed('WR-101', values), 'rohan')).later.includes('WR-101');
+    expect(later({ status: 'snoozed', snoozed_until: '2026-12-29T09:00:00+05:30' })).toBe(true);
+    expect(later({ planned_for: null })).toBe(false);
+    expect(later({ planned_for: null, due_at: '2026-12-30T09:00:00+05:30' })).toBe(true);
+  });
+});
+
 describe('search', () => {
   const ids = (q, source) => search(view(raw, me), q, source).map((r) => r.task.id);
   it('finds work, people and messages', () => {
@@ -54,6 +72,14 @@ describe('times', () => {
     expect(time.due('2026-12-29T00:10:00+05:30')).toBe('Due tomorrow, 12:10 AM');
     expect(time.due('2026-12-27T17:00:00+05:30')).toBe('Overdue since yesterday, 5:00 PM');
     expect(time.due('2027-01-01T17:00:00+05:30')).toBe('Due in 4 days');
+  });
+  it('says when things are due in few words', () => {
+    expect(['28T17:30', '28T09:00', '29T15:00', '30T12:00'].map((t) => time.short(`2026-12-${t}:00+05:30`))).toEqual(['Due 5:30 PM', 'Overdue', 'Tomorrow, 3:00 PM', 'Due Wednesday']);
+    expect(time.short('2027-01-12T12:00:00+05:30')).toBe('Due 12 Jan');
+  });
+  it('reads a date from a form in the team’s time zone', () => {
+    expect(time.date(0)).toBe('2026-12-28');
+    expect(time.moment('2026-12-29', '17:00')).toBe('2026-12-29T11:30:00.000Z');
   });
   it('snoozes to real moments', () => {
     expect(snoozeTimes(time).map(([, t]) => time.until(t))).toEqual(['Snoozed until 6:00 PM', 'Snoozed until tomorrow, 9:00 AM', 'Snoozed until 4 Jan, 9:00 AM']);

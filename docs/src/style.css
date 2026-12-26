@@ -1,0 +1,18 @@
+@font-face{font-family:Figtree;src:url(../../src/fonts/figtree.woff2);font-weight:300 900}
+@page{size:A4;margin:14mm 16mm 13mm}
+*{box-sizing:border-box}
+body{margin:0;font:11pt/1.38 Figtree,sans-serif;color:#14171c}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #cf1f14;padding-bottom:7px;margin-bottom:9px}
+h1{margin:0;font-size:23pt;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+header p{margin:0;color:#565d68;font-size:10pt;text-align:right}
+h2{margin:11px 0 3px;font-size:13.5pt;font-weight:800;letter-spacing:-.01em;break-after:avoid}
+p{margin:0 0 5px}ul,ol{margin:0 0 4px;padding-left:17px}li{margin:0 0 2px}
+table{width:100%;border-collapse:collapse;margin:3px 0 5px}
+th,td{text-align:left;vertical-align:top;padding:3.5px 10px 3.5px 0;border-top:1px solid #cfd4dc}
+th{font-weight:700}thead th{border-top:0;color:#565d68}
+tr{break-inside:avoid}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.src{font-size:10pt;color:#565d68}
+.box{background:#f3f5f7;border-radius:8px;padding:9px 13px;margin:5px 0 7px;break-inside:avoid}
+.todo{background:#fff1cf;border-radius:8px;padding:9px 13px;margin:5px 0;break-inside:avoid}
+a{color:#0a4dff}

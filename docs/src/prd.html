@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>WorkRadar PRD</title><link rel="stylesheet" href="style.css">
+<header><h1>WorkRadar</h1><p>Product Requirements Document<br>Version 2, December 2026</p></header>
+<h2 style="margin-top:0">Problem statement</h2>
+<p>Engineering managers piece together the state of their team from Slack, Jira, GitHub and email. The information exists, but nobody has put it in order. So the urgent approval, the blocked teammate and the unhappy customer wait behind whatever was read last.</p>
+<p>Published surveys support this. In Asana’s 2022 research, managers spent 62% of their day coordinating work [1], and US managers used about 10 apps a day [2].</p>
+<h2>Target users</h2>
+<p><b>Primary:</b> engineering managers with 5 to 10 direct reports and at least three work tools. <b>Secondary:</b> their team members, who need one list of their own work. The manager’s view is only as good as what the team keeps current, so the app must help members first.</p>
+<h2>User personas</h2>
+<table><tr><th style="width:27%">Ananya, engineering manager, 7 reports</th><td>In meetings until mid-afternoon. Wants to know in two minutes what only she can move. Afraid of finding out late that someone was stuck on her.</td></tr>
+<tr><th>Kabir, frontend engineer, on Ananya’s team</th><td>Tasks reach him through four tools. Wants one plan for the day, and an easy way to show he is stuck without chasing anyone.</td></tr></table>
+<h2>User journey</h2>
+<table><thead><tr><th style="width:15%">Moment</th><th style="width:43%">Kabir, team member</th><th>Ananya, manager</th></tr></thead>
+<tr><td>Checks in</td><td>Opens one to-do list built from every tool</td><td>Reads a short team briefing</td></tr>
+<tr><td>Decides</td><td>Plans tasks across the week</td><td>Sees a ranked list with reasons</td></tr>
+<tr><td>Understands</td><td>Sees who he is waiting for</td><td>Opens a person or an item</td></tr>
+<tr><td>Acts</td><td>Adds, starts or finishes a task</td><td>Assigns, finishes, snoozes</td></tr></table>
+<h2>Key pain points</h2>
+<ul><li><b>Scattered signals.</b> One problem shows up as an email, a ticket, a pull request and a chat thread.</li>
+<li><b>Hidden blockers.</b> People wait quietly, often on the manager.</li>
+<li><b>Priority labels lose meaning.</b> When everything is “High”, the label no longer helps.</li>
+<li><b>Status by interruption.</b> Managers ask “what are you on?”, and members stop work to answer.</li></ul>
+<h2>Success metrics</h2>
+<p>These are targets to test with real managers. There is no baseline yet.</p>
+<table><thead><tr><th style="width:46%">Metric</th><th>Target</th></tr></thead>
+<tr><td>Main: time to name the top three tasks</td><td>Under 2 minutes in a usability test</td></tr>
+<tr><td>Agreement with the ranking</td><td>Managers keep at least 4 of the top 5 items</td></tr>
+<tr><td>Time people wait on a manager’s decision</td><td>Down 30% after four weeks</td></tr>
+<tr><td>Team habit</td><td>5 of 7 members open their list on 4 of 5 days</td></tr>
+<tr><td>AI accuracy (safety check)</td><td>No briefing states something the data does not</td></tr></table>
+<h2>MVP scope</h2>
+<div class="two"><div><b>In</b><ul><li>Sign-in, with manager and member access</li><li>Member: to-do list, planner, add a task</li><li>Manager: dashboard, feed, page per person</li><li>Item details, search, empty and error states</li><li>AI summary for the team and each person</li><li>Demo data in Excel, stored in Supabase</li></ul></div>
+<div><b>Out, and why</b><ul><li>Live connections: demo data stands in for them, and the app says so</li><li>Sending messages: people stay in control</li><li>Several teams: adds no learning yet</li><li>Performance scores: would damage trust</li></ul></div></div>
+<h2>Features</h2>
+<table><thead><tr><th style="width:55%">Must have</th><th>Nice to have</th></tr></thead>
+<tr><td>Different access for managers and team members</td><td>AI message draft</td></tr>
+<tr><td>To-do list and planner, with each task’s source shown</td><td>Undo and activity log</td></tr>
+<tr><td>AI summary for the team and for each person</td><td>Search filter by tool</td></tr>
+<tr><td>Ranked feed, with the reason for each rank</td><td>Adjustable ranking weights</td></tr>
+<tr><td>Who is blocked, on whom, and for how long</td><td>End-of-day summary by email</td></tr>
+<tr><td>What happened today, item details and search</td><td>Live tool connections</td></tr>
+<tr><td>Assign, mark done, snooze</td><td>Phone alerts for urgent items</td></tr></table>
+<h2>Key product decisions</h2>
+<ul><li><b>Rules rank, AI explains.</b> A visible 100-point formula sets the order: deadline 30, customer impact 25, people blocked 24, waiting on the manager 15, blocked over a day 6. AI cannot change it.</li>
+<li><b>Most work arrives by itself.</b> Typing in a task is the exception. If people had to enter everything, WorkRadar would be a fifth tool to maintain.</li>
+<li><b>No hidden view of people.</b> Members can read the same summary their manager reads about them. It describes the work, never the worker.</li></ul>
+<h2>Assumptions</h2>
+<ul><li>Managers want fewer, ranked items more than complete coverage.</li><li>Members will keep a list current if it saves them time first.</li><li>Signals about the same work can be matched across tools. In the MVP, the mock data arrives already matched.</li><li>The formula’s weights are a starting guess.</li><li>Teams will allow read access to these tools. This is the largest adoption risk.</li></ul>
+<p class="src">[1] Asana, <a href="https://www.benefitspro.com/amp/2022/04/08/study-highlights-the-inefficiencies-of-hybrid-workplaces/">Anatomy of Work 2022, reported by BenefitsPRO</a>. [2] <a href="https://www.hrdive.com/news/notification-fatigue-productivity-asana/623419/">HR Dive on the same research</a>. Personas are fictional and not based on interviews.</p>

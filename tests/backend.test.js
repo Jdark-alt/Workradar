@@ -1,0 +1,130 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { readWorkbook } from '../scripts/workbook.mjs';
+import { rank } from '../supabase/functions/_shared/priority.js';
+import { askHaiku, check, cost, fallback, prompt, summarise } from '../supabase/functions/_shared/summary.js';
+import { empty, view } from '../src/lib/store.js';
+
+let db, rows;
+const uid = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+// Runs a query as a signed-in person, then always rolls back.
+const as = async (person, ...queries) => {
+  const id = rows.people.find((p) => p.id === person)?.auth_id ?? uid(999);
+  await db.exec(`begin; set local role authenticated; set local "request.jwt.claim.sub" = '${id}'`);
+  try { let r; for (const q of queries) r = await db.query(q); return r.rows; } finally { await db.exec('rollback'); }
+};
+
+beforeAll(async () => {
+  rows = await readWorkbook('data/WorkRadar demo data.xlsx', '2026-12-28');
+  db = new PGlite();
+  // Stand-ins for what Supabase provides.
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to authenticated;`);
+  await db.exec(readFileSync('supabase/migrations/0001_workradar.sql', 'utf8'));
+  rows.people.forEach((p, n) => { p.auth_id = uid(n + 1); });
+  for (const p of [...rows.people, { auth_id: uid(999) }]) await db.query('insert into auth.users values ($1)', [p.auth_id]);
+  const fill = async (table, list) => { for (const r of list) { const k = Object.keys(r); await db.query(`insert into ${table} (${k}) values (${k.map((_, i) => `$${i + 1}`)})`, Object.values(r)); } };
+  await fill('people', rows.people); await fill('settings', [rows.settings]);
+  for (const t of ['tasks', 'task_waiting', 'messages', 'events']) await fill(t, rows[t]);
+}, 60000);
+
+describe('who can see what', () => {
+  it('the manager sees all 32 tasks and 43 messages', async () => {
+    expect(await as('ananya', 'select id from tasks')).toHaveLength(32);
+    expect(await as('ananya', 'select id from messages')).toHaveLength(43);
+  });
+  it('a member sees only work they own, block or wait for', async () => {
+    const ids = (await as('kabir', 'select id from tasks order by id')).map((r) => r.id);
+    expect(ids).toEqual(['WR-104', 'WR-110', 'WR-122', 'WR-123']);
+    const about = (await as('kabir', 'select distinct task_id from messages')).map((r) => r.task_id);
+    expect(about.every((t) => ids.includes(t))).toBe(true);
+  });
+  it('Rohan sees his five open tasks and the one he waits for', async () => {
+    expect((await as('rohan', 'select id from tasks order by id')).map((r) => r.id)).toEqual(['WR-101', 'WR-102', 'WR-107', 'WR-113', 'WR-114', 'WR-115']);
+  });
+  it('a manager can undo an assignment back to no owner', async () => {
+    expect(await as('ananya', `update tasks set owner_id = 'priya' where id = 'WR-106'`, `update tasks set owner_id = null where id = 'WR-106' returning owner_id`)).toEqual([{ owner_id: null }]);
+  });
+  it('work with no owner is visible to the manager only', async () => {
+    expect(await as('ananya', `select id from tasks where id = 'WR-106'`)).toHaveLength(1);
+    expect(await as('priya', `select id from tasks where id = 'WR-106'`)).toHaveLength(0);
+  });
+  it('an account that is not on the team sees nothing', async () => {
+    for (const t of ['people', 'tasks', 'messages', 'events', 'settings']) expect(await as('stranger', `select * from ${t}`)).toHaveLength(0);
+  });
+  it('nobody can read the AI cost log from the browser', () => expect(as('ananya', 'select * from ai_calls')).rejects.toThrow(/permission denied/));
+});
+
+describe('who can change what', () => {
+  it('a member can finish their own task, and it is logged', async () => {
+    const r = await as('kabir', `update tasks set status = 'done' where id = 'WR-110'`, `select body, kind from events where actor_id = 'kabir'`);
+    expect(r).toEqual([{ body: 'Kabir finished “Reports page takes eight seconds to load”', kind: 'done' }]);
+  });
+  it('a member cannot change someone else’s task, even one they can see', async () => {
+    expect(await as('kabir', `update tasks set status = 'done' where id = 'WR-104' returning id`)).toHaveLength(0);
+  });
+  it('a member cannot hand off work or raise its impact', async () => {
+    await expect(as('kabir', `update tasks set owner_id = 'arjun' where id = 'WR-110'`)).rejects.toThrow(/Only a manager/);
+    await expect(as('kabir', `update tasks set impact = 'outage' where id = 'WR-110'`)).rejects.toThrow(/Only a manager/);
+  });
+  it('a member can add work for themselves but not for others', async () => {
+    const add = (who, impact) => `insert into tasks (title, owner_id, created_by, due_at, impact) values ('New', '${who}', 'kabir', now(), '${impact}') returning id, impact, source`;
+    expect(await as('kabir', add('kabir', 'outage'))).toEqual([{ id: expect.stringMatching(/^WR-2\d\d$/), impact: 'none', source: 'Added by hand' }]);
+    await expect(as('kabir', add('arjun', 'none'))).rejects.toThrow(/row-level security/);
+  });
+  it('the manager can assign work, and a wait moves to the new owner', async () => {
+    const r = await as('ananya', `update tasks set owner_id = 'meera' where id = 'WR-107' returning owner_id, waiting_on`);
+    expect(r).toEqual([{ owner_id: 'meera', waiting_on: 'meera' }]);
+    expect(await as('ananya', `update tasks set owner_id = 'priya' where id = 'WR-106' returning owner_id`)).toHaveLength(1);
+  });
+  it('nobody can make themselves a manager', () => expect(as('kabir', `update people set access = 'manager' where id = 'kabir'`)).rejects.toThrow(/permission denied/));
+});
+
+const input = (person) => ({
+  person: person ? rows.people.find((p) => p.id === person) : null, manager: rows.people.find((p) => p.id === 'ananya'), people: rows.people, now: rows.settings.demo_now, timeZone: 'Asia/Kolkata',
+  tasks: rows.tasks.map((t) => ({ ...t, waiting: rows.task_waiting.filter((w) => w.task_id === t.id).map((w) => w.person_id) })),
+});
+
+describe('ranking from the database', () => {
+  it('gives the original items the same scores as the first version, and keeps the top six', () => {
+    const ranked = rank(input().tasks.filter((t) => t.status !== 'done'), { now: rows.settings.demo_now, viewer: 'ananya' });
+    const old = view(empty).open;
+    for (const o of old) expect([o.id, ranked.find((t) => t.id === o.id).score]).toEqual([o.id, o.score]);
+    expect(ranked.slice(0, 6).map((t) => t.id)).toEqual(old.slice(0, 6).map((t) => t.id));
+  });
+});
+
+describe('AI summaries', () => {
+  const good = { text: '{"headline":"H","sentences":["Doing [[WR-110|the reports page]]."]}', usage: { input_tokens: 1000, output_tokens: 300 } };
+  const run = (over = {}, inp = input('kabir')) => { const seen = { asked: 0, stored: [], logged: [] }; return summarise(inp, { saved: null, spent: 0, budget: 0.5, ask: async () => { seen.asked++; return good; }, store: async (r) => seen.stored.push(r), log: async (r) => seen.logged.push(r), ...over }).then((r) => ({ r, seen })); };
+  it('a person’s prompt holds their work and nobody else’s', () => {
+    const p = prompt(input('kabir'));
+    expect(p).toContain('WR-110'); expect(p).toContain('WR-104'); expect(p).not.toContain('WR-129');
+  });
+  it('drops sentences that link to a task that does not exist', () => {
+    expect(check('{"headline":"H","sentences":["A [[WR-110|x]].","B [[WR-999|y]].","C"]}', input().tasks).sentences).toEqual(['A [[WR-110|x]].']);
+  });
+  it('saves a good answer with its cost, then reuses it for free', async () => {
+    const a = await run();
+    expect(a.r.by).toBe('ai'); expect(a.seen.logged[0].cost_usd).toBeCloseTo(0.00025, 8);
+    const b = await run({ saved: a.seen.stored[0] });
+    expect(b.r.saved).toBe(true); expect(b.seen.asked).toBe(0);
+  });
+  it('uses rules when AI is off, over budget, broken or wrong', async () => {
+    const reasons = [];
+    for (const o of [{ ask: null }, { spent: 0.5 }, { ask: async () => { throw new Error('down'); } }, { ask: async () => ({ ...good, text: 'sorry' }) }]) { const { r } = await run(o); expect(r.by).toBe('rules'); expect(r.sentences.length).toBeGreaterThan(0); reasons.push(r.reason); }
+    expect(reasons).toEqual(['off', 'budget', 'failed', 'failed']);
+  });
+  it('the fallback works for everyone and passes the same check', () => {
+    for (const p of [null, ...rows.people.map((x) => x.id)]) { const f = fallback(input(p)); expect(() => check(JSON.stringify(f), input().tasks)).not.toThrow(); }
+    expect(fallback(input()).headline).toBe('3 decisions from you would unblock 4 people');
+  });
+  it('calls Haiku 5.5 with the key in a header', async () => {
+    let sent; await askHaiku('hi', { key: 'k', send: async (u, o) => { sent = { u, ...o }; return { ok: true, json: async () => ({ content: [{ type: 'thinking' }, { type: 'text', text: 'x' }], usage: {} }) }; } });
+    expect(JSON.parse(sent.body).model).toBe('claude-haiku-5-5'); expect(sent.headers['x-api-key']).toBe('k');
+  });
+  it('costs well under a tenth of a cent', () => { const est = cost({ input_tokens: prompt(input()).length / 2.5, output_tokens: 1200 }); console.log('team prompt chars', prompt(input()).length, 'kabir', prompt(input('kabir')).length, 'worst cost', est); expect(est).toBeLessThan(0.002); });
+});

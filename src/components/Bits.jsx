@@ -13,7 +13,7 @@ export const Who = ({ id }) => (id
   : <span className="who"><span className="av av-none" aria-hidden="true">?</span>No owner</span>);
 export const link = (id) => `#${id.toLowerCase()}`;
 
-function Menu({ label, className = '', children }) {
+export function Menu({ label, className = '', button = 'btn', children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -25,7 +25,7 @@ function Menu({ label, className = '', children }) {
   }, [open]);
   return (
     <span className={`menu-wrap ${className}`} ref={ref}>
-      <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
+      <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
       {open && <div className="menu" onClick={(e) => { if (e.target.closest('button')) setOpen(false); }}>{children}</div>}
     </span>
   );

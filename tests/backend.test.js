@@ -169,6 +169,13 @@ describe('AI summaries', () => {
     let n = 0; const { seen } = await run({ ask: async () => { n++; return { ...good, text: 'sorry' }; } });
     expect([n, seen.logged.length, seen.stored.length]).toEqual([2, 2, 0]);
   });
+  it('two people asking at once read the same words', async () => {
+    const one = (await run()).seen.stored[0], theirs = { ...one, headline: 'Theirs' };
+    const { r, seen } = await run({ reread: async () => theirs });
+    expect([r.headline, r.by, seen.stored.length]).toEqual(['Theirs', 'ai', 0]);
+    expect((await run({ reread: async () => ({ ...theirs, input_hash: 'old' }) })).r.headline).toBe('H');
+    expect((await run({ reread: async () => theirs, ask: async () => { throw new Error('down'); } })).r.headline).toBe('Theirs');
+  });
   it('does not try again when the key or the request is wrong', async () => {
     let n = 0; const send = (status) => async () => { n++; return { ok: false, status }; };
     for (const [status, tries] of [[401, 1], [400, 1], [429, 2], [529, 2]]) { n = 0; const { r } = await run({ ask: (t) => askHaiku(t, { key: 'k', send: send(status) }) }); expect([status, n, r.reason]).toEqual([status, tries, 'failed']); }

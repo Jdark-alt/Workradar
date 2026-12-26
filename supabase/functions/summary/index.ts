@@ -32,15 +32,19 @@ export default {
       person, manager, people: people.data!, now: settings.data.demo_now ?? new Date().toISOString(), timeZone: settings.data.timezone,
       tasks: tasks.data!.map((t) => ({ ...t, waiting: waiting.data!.filter((w) => w.task_id === t.id).map((w) => w.person_id) })),
     }
-    const mine = admin.from('summaries').select('*').eq('manager_id', manager.id)
+    const read = () => {
+      const mine = admin.from('summaries').select('*').eq('manager_id', manager.id)
+      return (person ? mine.eq('person_id', person.id) : mine.is('person_id', null)).maybeSingle()
+    }
     const [saved, calls] = await Promise.all([
-      (person ? mine.eq('person_id', person.id) : mine.is('person_id', null)).maybeSingle(),
+      read(),
       admin.from('ai_calls').select('cost_usd'),
     ])
     if (calls.error) return refuse(500, 'Could not check the AI budget')
     const key = Deno.env.get('ANTHROPIC_API_KEY')
     const answer = await summarise(input, {
       saved: saved.data,
+      reread: async () => (await read()).data,
       spent: calls.data!.reduce((s, c) => s + Number(c.cost_usd), 0),
       budget: Number(Deno.env.get('AI_BUDGET_USD') ?? 0.5),
       ask: key ? (text: string) => askHaiku(text, { key }) : null,

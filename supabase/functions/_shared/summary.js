@@ -118,7 +118,7 @@ export async function askHaiku(text, { key, url = 'https://api.anthropic.com/v1/
 }
 
 // The whole job, with storage and AI passed in: use a saved summary if nothing changed, stay in budget, never fail blank.
-export async function summarise(input, { saved, spent, budget, ask, store, log, pause = () => new Promise((r) => setTimeout(r, 1000)) }) {
+export async function summarise(input, { reread = async () => null, saved, spent, budget, ask, store, log, pause = () => new Promise((r) => setTimeout(r, 1000)) }) {
   const text = prompt(input);
   const input_hash = await hash(MODEL + text);
   if (saved?.input_hash === input_hash) return { by: 'ai', headline: saved.headline, sentences: saved.sentences, saved: true };
@@ -136,6 +136,9 @@ export async function summarise(input, { saved, spent, budget, ask, store, log, 
       good = check(answer.text, input.tasks);
     } catch (e) { console.error(`Summary, try ${n + 1}: ${e.message}`); if (e.final) break; }
   }
+  // Someone else may have asked at the same moment. The first summary saved wins, so everyone reads the same words.
+  const other = await reread();
+  if (other?.input_hash === input_hash) return { by: 'ai', headline: other.headline, sentences: other.sentences, saved: true };
   if (!good) return rules('failed');
   await store({ input_hash, model: MODEL, ...good });
   return { by: 'ai', ...good, saved: false };

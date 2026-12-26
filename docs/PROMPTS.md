@@ -75,6 +75,8 @@ Two small additions to the design: “and 1 more” when someone waits on more t
 
 What it changed: `src/lib/summary.js` and `Summary.jsx` show the summaries on Today, My work and the person page. One earlier request to Claude had failed for a reason we could not see, so the function in `supabase/functions/_shared/summary.js` is now sturdier: it asks for a fixed answer format, leaves more room for thinking, writes the reason to the log, and tries once more. “Update the summary function” is a new choice on the setup button.
 
+Testing on the live site then showed the same failure twice more, and that two people opening a page at the same moment could get different words. The first summary saved now wins.
+
 Changes to the prompt Claude gets, after reading nine real summaries:
 - Use first names, and leave the person's name out of the headline, which already sits under it.
 - A link replaces the task's name. Some sentences had named the same task twice.

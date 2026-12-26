@@ -62,3 +62,10 @@ Choices the spec left open:
 - Work planned for a day that has passed shows under Today, and says which day it was planned for.
 - Work planned for after the fifth day has its own section, so it does not vanish.
 - The planned day is also on the item page, so a manager can see it.
+
+### Step 6: Team page
+> Start step 6
+
+What it changed: `Team.jsx`. The person page it leads to was built in step 4. Tests check that people are ordered only by whether they are blocked and by name, whatever work they finish or take on.
+
+Two small additions to the design: “and 1 more” when someone waits on more than one task, and “Not started” when nothing of theirs is in progress.

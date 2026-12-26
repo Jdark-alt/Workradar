@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readWorkbook } from '../scripts/workbook.mjs';
-import { load, personWork, search, view, week } from '../src/lib/work.js';
+import { crew, load, personWork, search, view, week } from '../src/lib/work.js';
 import { parseLinks, rulesDraft } from '../src/lib/briefing.js';
 import { makeClock, snoozeTimes } from '../src/lib/words.js';
 
@@ -51,6 +51,29 @@ describe('one person’s work', () => {
     expect(later({ status: 'snoozed', snoozed_until: '2026-12-29T09:00:00+05:30' })).toBe(true);
     expect(later({ planned_for: null })).toBe(false);
     expect(later({ planned_for: null, due_at: '2026-12-30T09:00:00+05:30' })).toBe(true);
+  });
+});
+
+describe('the team', () => {
+  const rows = (v) => crew(v).map((c) => [c.person.name.split(' ')[0], c.doing?.id, c.stuck.map((t) => t.id).join(' '), c.hours, c.next && v.time.short(c.next.due_at)]);
+  it('has seven people, blocked first and then by name', () => {
+    expect(rows(view(raw, me))).toEqual([
+      ['Dev', 'WR-125', 'WR-103', 4.5, 'Tomorrow, 10:00 AM'],
+      ['Kabir', 'WR-110', 'WR-104', 10.5, 'Due Wednesday'],
+      ['Priya', 'WR-116', 'WR-102 WR-107', 8, 'Due Wednesday'],
+      ['Rohan', 'WR-101', 'WR-102', 9, 'Due 5:30 PM'],
+      ['Sana', 'WR-127', 'WR-101 WR-103', 7.5, 'Tomorrow, 10:00 AM'],
+      ['Arjun', 'WR-129', '', 10, 'Due 7:00 PM'],
+      ['Meera', 'WR-105', '', 8.5, 'Overdue'],
+    ]);
+  });
+  it('keeps the order when someone finishes or takes on work', () => {
+    const names = (v) => rows(v).map((r) => r[0]);
+    expect(names(changed('WR-105', { status: 'done', done_at: raw.now }))).toEqual(names(view(raw, me)));
+    expect(names(changed('WR-129', { owner_id: 'meera' }))).toEqual(names(view(raw, me)));
+  });
+  it('moves someone down once nobody is holding them up', () => {
+    expect(rows(changed('WR-104', { status: 'done', done_at: raw.now })).map((r) => r[0])).toEqual(['Dev', 'Priya', 'Rohan', 'Sana', 'Arjun', 'Kabir', 'Meera']);
   });
 });
 

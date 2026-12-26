@@ -63,6 +63,21 @@ export function personWork(data, id) {
   };
 }
 
+// The manager's team, one entry for each person. Blocked people first, then by name: never by output.
+export function crew(data) {
+  const today = data.time.date(0);
+  return data.team.filter((p) => p.id !== data.me.id).map((person) => {
+    const { hours, waitingFor } = personWork(data, person.id);
+    const open = data.open.filter((t) => t.owner_id === person.id).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+    const started = open.filter((t) => t.status === 'in_progress');
+    return {
+      person, hours, next: open[0],
+      doing: started.find((t) => t.planned_for && t.planned_for <= today) ?? started[0] ?? open[0],
+      stuck: [...waitingFor].sort((a, b) => b.score - a.score), // the most pressing one first
+    };
+  }).sort((a, b) => !!b.stuck.length - !!a.stuck.length || a.person.name.localeCompare(b.person.name));
+}
+
 // The planner: five days from today, work planned after that, and work with no day.
 export const FULL_DAY = 8;
 export function week(data, id) {

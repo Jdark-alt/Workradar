@@ -11,6 +11,7 @@ import Detail from './components/Detail.jsx';
 import Search from './components/Search.jsx';
 import MyWork from './components/MyWork.jsx';
 import Planner from './components/Planner.jsx';
+import Team from './components/Team.jsx';
 import Person from './components/Person.jsx';
 
 const route = () => window.location.hash.slice(1).toLowerCase();
@@ -94,6 +95,7 @@ function Shell({ me, signOut }) {
         : page === 'feed' ? <Feed data={shown} act={act} />
         : page === 'work' ? <MyWork data={shown} act={act} add={add} />
         : page === 'planner' ? <Planner data={shown} act={act} add={add} />
+        : page === 'team' ? <Team data={shown} />
         : person ? <Person key={person.id} person={person} data={shown} add={add} />
         : page === 'search' ? <Search data={shown} query={query} setQuery={setQuery} />
         : task ? <Detail key={task.id} task={task} data={shown} act={act} />
